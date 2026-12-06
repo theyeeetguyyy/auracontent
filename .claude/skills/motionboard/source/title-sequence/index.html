@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ink: #0c0b0a;
+        --paper: #efe9dc;
+        --accent: #ff4a1f;
+        --font-ui: "Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ink);
+        font-family: var(--font-ui);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+      .abs { position: absolute; }
+
+      /* masked lines: text slides up from behind a hard edge */
+      .ml { position: absolute; overflow: hidden; white-space: nowrap; line-height: 1.2; }
+      .mi { display: block; }
+      .big { font-weight: 800; letter-spacing: -0.035em; }
+
+      /* ---------- A: 0.0 - 1.6, black card ---------- */
+      #sA { background: var(--ink); }
+      #aBar { left: 0; top: 700px; width: 1920px; height: 110px; background: var(--accent); }
+      .aV { background: var(--paper); top: 0; height: 1080px; }
+      #aV1 { left: 1480px; width: 120px; }
+      #aV2 { left: 1640px; width: 28px; }
+      #aV3 { left: 1708px; width: 28px; }
+      #aL1 { left: 120px; top: 250px; font-size: 190px; color: var(--paper); height: 228px; }
+      #aL2 { left: 126px; top: 482px; font-size: 100px; font-weight: 400; letter-spacing: -0.01em; color: var(--accent); height: 120px; }
+
+      /* ---------- B: 1.6 - 3.2, paper card ---------- */
+      #sB { background: var(--paper); }
+      #bCirc { left: 1200px; top: 380px; width: 800px; height: 800px; border-radius: 50%; background: var(--accent); opacity: 0; }
+      #bDot { left: 1090px; top: 150px; width: 170px; height: 170px; border-radius: 50%; background: var(--ink); opacity: 0; }
+      #bRule { left: 120px; top: 290px; width: 140px; height: 16px; background: var(--ink); }
+      #bL1 { left: 120px; top: 330px; font-size: 80px; font-weight: 500; letter-spacing: -0.01em; height: 96px; }
+      #bL2 { left: 116px; top: 430px; font-size: 112px; height: 134px; }
+
+      /* ---------- C: 3.2 - 5.2, orange card split by a black wedge ---------- */
+      #sC { background: var(--accent); }
+      #cWedge { background: var(--ink); }
+      #cStripe { background: var(--paper); }
+      .cB { background: var(--paper); bottom: 0; width: 100px; }
+      #cB1 { left: 1380px; height: 520px; }
+      #cB2 { left: 1530px; height: 760px; }
+      #cB3 { left: 1680px; height: 400px; }
+      #cDot { left: 1560px; top: 110px; width: 130px; height: 130px; border-radius: 50%; background: var(--accent); opacity: 0; }
+      #cL0 { left: 120px; top: 250px; font-size: 72px; font-weight: 500; letter-spacing: -0.01em; height: 86px; }
+      .cN { left: 116px; font-size: 112px; height: 134px; width: 900px; }
+      #cN1 { top: 345px; }
+      #cN2 { top: 480px; }
+      #cN3 { top: 615px; }
+
+      /* ---------- D: 5.2 - 6.8, black card with crossing bars ---------- */
+      #sD { background: var(--ink); }
+      #dPole { left: 1400px; top: 0; width: 200px; height: 1080px; background: var(--paper); }
+      #dBar { left: 120px; top: 715px; width: 1100px; height: 36px; background: var(--accent); }
+      #dCirc { left: 1400px; top: 770px; width: 200px; height: 200px; border-radius: 50%; background: var(--accent); opacity: 0; }
+      #dL1 { left: 124px; top: 300px; font-size: 72px; font-weight: 500; letter-spacing: -0.01em; color: var(--accent); height: 86px; }
+      #dL2 { left: 112px; top: 395px; font-size: 220px; color: var(--paper); height: 264px; }
+
+      /* ---------- T: 6.8 - 7.6, colour columns ---------- */
+      #sT { background: var(--paper); }
+      .col { top: 0; width: 240px; height: 1080px; }
+      .col.o { background: var(--accent); }
+      .col.k { background: var(--ink); }
+
+      /* ---------- L: 7.6 - 10.8, title lockup ---------- */
+      #sL { background: var(--paper); }
+      #mk { left: 298px; top: 376px; width: 200px; height: 200px; background: var(--ink); overflow: hidden; opacity: 0; }
+      #mkC { left: 110px; top: 30px; width: 76px; height: 76px; border-radius: 50%; background: var(--accent); opacity: 0; }
+      #mkB { left: 30px; top: 144px; width: 140px; height: 18px; background: var(--paper); }
+      #wmW { left: 554px; top: 322px; width: 1200px; height: 312px; font-size: 260px; line-height: 312px; overflow: hidden; white-space: nowrap; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+      .lt { display: inline-block; }
+      #lBar { left: 558px; top: 646px; width: 1070px; height: 14px; background: var(--accent); }
+      #lTag { left: 556px; top: 686px; font-size: 44px; font-weight: 500; letter-spacing: 0.01em; height: 60px; color: var(--ink); }
+
+      /* ---------- paper grain over everything ---------- */
+      #grain {
+        z-index: 20; pointer-events: none; opacity: 0.14; mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+        background-size: 320px 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10.8" data-width="1920" data-height="1080">
+
+      <!-- A -->
+      <div id="sA" class="clip full" data-start="0" data-duration="1.6" data-track-index="0" data-layout-allow-overlap>
+        <div id="aBar" class="abs" data-layout-allow-overlap></div>
+        <div id="aV1" class="abs aV" data-layout-allow-overlap></div>
+        <div id="aV2" class="abs aV" data-layout-allow-overlap></div>
+        <div id="aV3" class="abs aV" data-layout-allow-overlap></div>
+        <div id="aL1" class="ml big"><span class="mi">Fieldnote</span></div>
+        <div id="aL2" class="ml"><span class="mi">presents</span></div>
+      </div>
+
+      <!-- B -->
+      <div id="sB" class="clip full" data-start="1.6" data-duration="1.6" data-track-index="1" data-layout-allow-overlap>
+        <div id="bCirc" class="abs" data-layout-allow-overlap></div>
+        <div id="bDot" class="abs" data-layout-allow-overlap></div>
+        <div id="bRule" class="abs" data-layout-allow-overlap></div>
+        <div id="bL1" class="ml"><span class="mi">a release by</span></div>
+        <div id="bL2" class="ml big"><span class="mi">the Fieldnote team</span></div>
+      </div>
+
+      <!-- C -->
+      <div id="sC" class="clip full" data-start="3.2" data-duration="2.0" data-track-index="2" data-layout-allow-overlap>
+        <div id="cWedge" class="full" data-layout-allow-overlap></div>
+        <div id="cStripe" class="full" data-layout-allow-overlap></div>
+        <div id="cB1" class="abs cB" data-layout-allow-overlap></div>
+        <div id="cB2" class="abs cB" data-layout-allow-overlap></div>
+        <div id="cB3" class="abs cB" data-layout-allow-overlap></div>
+        <div id="cDot" class="abs" data-layout-allow-overlap></div>
+        <div id="cL0" class="ml"><span class="mi">with</span></div>
+        <div id="cN1" class="ml big cN"><span class="mi">Maya Okafor</span></div>
+        <div id="cN2" class="ml big cN"><span class="mi">Daniel Reyes</span></div>
+        <div id="cN3" class="ml big cN"><span class="mi">Ines Laurent</span></div>
+      </div>
+
+      <!-- D -->
+      <div id="sD" class="clip full" data-start="5.2" data-duration="1.6" data-track-index="3" data-layout-allow-overlap>
+        <div id="dBar" class="abs" data-layout-allow-overlap></div>
+        <div id="dPole" class="abs" data-layout-allow-overlap></div>
+        <div id="dCirc" class="abs" data-layout-allow-overlap></div>
+        <div id="dL1" class="ml"><span class="mi">design by</span></div>
+        <div id="dL2" class="ml big"><span class="mi">Anika Rao</span></div>
+      </div>
+
+      <!-- T -->
+      <div id="sT" class="clip full" data-start="6.8" data-duration="0.8" data-track-index="4" data-layout-allow-overlap>
+        <div id="cols" class="full" data-layout-allow-overlap></div>
+      </div>
+
+      <!-- L -->
+      <div id="sL" class="clip full" data-start="7.6" data-duration="3.2" data-track-index="5" data-layout-allow-overlap>
+        <div id="mk" class="abs" data-layout-allow-overlap>
+          <div id="mkC" class="abs" data-layout-allow-overlap></div>
+          <div id="mkB" class="abs" data-layout-allow-overlap></div>
+        </div>
+        <div id="wmW" class="ml" data-layout-allow-overlap></div>
+        <div id="lBar" class="abs" data-layout-allow-overlap></div>
+        <div id="lTag" class="ml"><span class="mi">Write down what you find.</span></div>
+      </div>
+
+      <div id="grain" class="clip full" data-start="0" data-duration="10.8" data-track-index="9" data-layout-ignore></div>
+    </div>
+
+    <script>
+      const E = "expo.out";
+      const BEAT = 0.4;
+
+      /* ---------- build: colour columns, wordmark letters ---------- */
+      let cs = "";
+      for (let i = 0; i < 8; i++) {
+        cs += '<div class="abs col ' + (i % 2 === 0 ? "o" : "k") + " " + (i % 2 === 0 ? "cu" : "cd") + '" style="left:' + i * 240 + 'px" data-layout-allow-overlap></div>';
+      }
+      document.getElementById("cols").innerHTML = cs;
+
+      let wm = "";
+      "Fieldnote".split("").forEach((ch) => { wm += '<span class="lt">' + ch + "</span>"; });
+      document.getElementById("wmW").innerHTML = wm;
+
+      const tl = gsap.timeline({ paused: true });
+
+      /* ---------- baselines: one set per element ---------- */
+      tl.set(".mi", { yPercent: 112 }, 0);
+      tl.set(".lt", { yPercent: 112 }, 0);
+
+      tl.set("#aBar", { scaleX: 0, transformOrigin: "0% 50%" }, 0);
+      tl.set(".aV", { scaleY: 0, transformOrigin: "50% 0%" }, 0);
+
+      tl.set("#bCirc", { scale: 0, transformOrigin: "50% 50%" }, 0);
+      tl.set("#bDot", { scale: 0, transformOrigin: "50% 50%" }, 0);
+      tl.set("#bRule", { scaleX: 0, transformOrigin: "0% 50%" }, 0);
+
+      const CLOSED = "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)";
+      tl.set("#cWedge", { clipPath: CLOSED }, 0);
+      tl.set("#cStripe", { clipPath: CLOSED }, 0);
+      tl.set(".cB", { scaleY: 0, transformOrigin: "50% 100%" }, 0);
+      tl.set("#cDot", { scale: 0, transformOrigin: "50% 50%" }, 0);
+
+      tl.set("#dPole", { scaleY: 0, transformOrigin: "50% 0%" }, 0);
+      tl.set("#dBar", { scaleX: 0, transformOrigin: "0% 50%" }, 0);
+      tl.set("#dCirc", { scale: 0, transformOrigin: "50% 50%" }, 0);
+
+      tl.set(".cu", { scaleY: 0, transformOrigin: "50% 100%" }, 0);
+      tl.set(".cd", { scaleY: 0, transformOrigin: "50% 0%" }, 0);
+
+      tl.set("#mk", { scale: 0, transformOrigin: "50% 50%" }, 0);
+      tl.set("#mkC", { scale: 0, transformOrigin: "50% 50%" }, 0);
+      tl.set("#mkB", { scaleX: 0, transformOrigin: "0% 50%" }, 0);
+      tl.set("#lBar", { scaleX: 0, transformOrigin: "0% 50%" }, 0);
+
+      /* ===== A (0.0 - 1.6): "Fieldnote presents" — orange bar sweeps in, three paper bars drop ===== */
+      tl.to("#aBar", { scaleX: 1, duration: 0.5, ease: E }, 0);
+      tl.to(".aV", { scaleY: 1, duration: 0.5, ease: E, stagger: 0.07 }, 0.08);
+      tl.to("#aL1 .mi", { yPercent: 0, duration: 0.55, ease: E }, 0.3);
+      tl.to("#aL2 .mi", { yPercent: 0, duration: 0.55, ease: E }, 0.42);
+
+      /* ===== B (1.6 - 3.2): "a release by the Fieldnote team" — circle wipes in ===== */
+      tl.to("#bCirc", { opacity: 1, scale: 1, duration: 0.65, ease: E }, 1.6);
+      tl.to("#bDot", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 1.9);
+      tl.to("#bRule", { scaleX: 1, duration: 0.4, ease: E }, 1.6);
+      tl.to("#bL1 .mi", { yPercent: 0, duration: 0.5, ease: E }, 1.7);
+      tl.to("#bL2 .mi", { yPercent: 0, duration: 0.55, ease: E }, 1.82);
+
+      /* ===== C (3.2 - 5.2): wedge splits the frame, three names on three beats ===== */
+      tl.to("#cWedge", { clipPath: "polygon(48% 0%, 100% 0%, 100% 100%, 66% 100%)", duration: 0.55, ease: E }, 3.2);
+      tl.to("#cStripe", { clipPath: "polygon(45% 0%, 48% 0%, 66% 100%, 63% 100%)", duration: 0.55, ease: E }, 3.27);
+      tl.to("#cDot", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 3.45);
+      tl.to("#cL0 .mi", { yPercent: 0, duration: 0.45, ease: E }, 3.3);
+      const CN = [["#cN1", "#cB1"], ["#cN2", "#cB2"], ["#cN3", "#cB3"]];
+      CN.forEach((p, i) => {
+        const at = 3.6 + i * BEAT;
+        tl.to(p[0] + " .mi", { yPercent: 0, duration: 0.4, ease: E }, at);
+        tl.to(p[1], { scaleY: 1, duration: 0.45, ease: E }, at);
+      });
+
+      /* ===== D (5.2 - 6.8): "design by Anika Rao" — paper pole drops, orange bar crosses ===== */
+      tl.to("#dPole", { scaleY: 1, duration: 0.5, ease: E }, 5.2);
+      tl.to("#dBar", { scaleX: 1, duration: 0.5, ease: E }, 5.3);
+      tl.to("#dCirc", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 5.65);
+      tl.to("#dL1 .mi", { yPercent: 0, duration: 0.45, ease: E }, 5.35);
+      tl.to("#dL2 .mi", { yPercent: 0, duration: 0.55, ease: E }, 5.45);
+
+      /* ===== T (6.8 - 7.6): eight columns rise from alternating edges ===== */
+      tl.to(".col", { scaleY: 1, duration: 0.35, ease: E, stagger: 0.035 }, 6.8);
+
+      /* ===== L (7.6 - 10.8): title lockup lands on the beat, holds still ===== */
+      tl.to("#mk", { opacity: 1, scale: 1, duration: 0.5, ease: E }, 7.6);
+      tl.to("#mkC", { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 7.75);
+      tl.to("#mkB", { scaleX: 1, duration: 0.4, ease: E }, 7.85);
+      tl.to(".lt", { yPercent: 0, duration: 0.5, ease: E, stagger: 0.03 }, 7.65);
+      tl.to("#lBar", { scaleX: 1, duration: 0.5, ease: E }, 7.95);
+      tl.to("#lTag .mi", { yPercent: 0, duration: 0.45, ease: E }, 8.0);
+
+      tl.set({}, {}, 10.8);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

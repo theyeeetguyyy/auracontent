@@ -1,0 +1,40 @@
+{
+  "about": "Type styles for reels — pick one with `style:` in a reel's front matter, or `[style: x]` on one beat. Roles: hero (the big word), kicker (small labels and the line before the hero), body (captions and the word after the hero), numeral (step numbers). fx: hero treatment, entrance, kicker effect, how scenes arrive on a cut, glitch tears on hits, kick pulses. New styles start here and are judged on screen by the owner.",
+  "styles": {
+    "editorial": {
+      "hero": { "face": "serif-italic", "weight": 900, "tracking": -0.015, "lh": 0.84 },
+      "kicker": { "face": "sans", "weight": 800, "stretch": 72, "upper": true, "tracking": 0.01 },
+      "body": { "face": "serif-italic", "weight": 700, "lh": 1.04 },
+      "numeral": { "face": "serif-italic", "weight": 900, "tracking": -0.03, "lh": 0.86 },
+      "fx": { "hero": "knockout", "enter": "slam", "kicker": "rise", "arrive": "cut", "tear": false, "echo": false, "pulse": 0.01 }
+    },
+    "brutal": {
+      "hero": { "face": "anton", "upper": true, "tracking": -0.005, "lh": 0.9 },
+      "kicker": { "face": "mono", "weight": 700, "upper": true, "tracking": 0.06 },
+      "body": { "face": "sans", "weight": 900, "stretch": 62, "upper": true, "tracking": 0.005, "lh": 0.95 },
+      "numeral": { "face": "anton", "lh": 0.86 },
+      "fx": { "hero": "knockout", "enter": "slam", "kicker": "scramble", "arrive": "zoomblur", "tear": false, "echo": true, "pulse": 0.016 }
+    },
+    "wide": {
+      "hero": { "face": "wide", "weight": 900, "upper": true, "tracking": -0.03, "lh": 0.92, "sy": 1.45, "pump": "wght", "pumpFrom": 640, "pumpTo": 900 },
+      "kicker": { "face": "mono", "weight": 600, "upper": true, "tracking": 0.08 },
+      "body": { "face": "wide", "weight": 700, "tracking": -0.02, "lh": 1.02 },
+      "numeral": { "face": "wide", "weight": 900, "tracking": -0.04, "lh": 0.86 },
+      "fx": { "hero": "knockout", "enter": "stretch", "kicker": "scramble", "arrive": "zoomblur", "tear": false, "echo": true, "pulse": 0.014 }
+    },
+    "glitch": {
+      "hero": { "face": "glitch", "upper": true, "tracking": -0.01, "lh": 0.95 },
+      "kicker": { "face": "mono", "weight": 700, "upper": true, "tracking": 0.06 },
+      "body": { "face": "mono", "weight": 700, "tracking": -0.02, "lh": 1.08 },
+      "numeral": { "face": "anton", "lh": 0.86 },
+      "fx": { "hero": "rgb", "enter": "slam", "kicker": "scramble", "arrive": "tear", "tear": true, "echo": false, "pulse": 0.016 }
+    },
+    "melt": {
+      "hero": { "face": "melt", "upper": true, "tracking": -0.01, "lh": 0.92, "year": 1979, "pump": "YEAR", "pumpFrom": 1979, "pumpTo": 2050 },
+      "kicker": { "face": "mono", "weight": 600, "upper": true, "tracking": 0.08 },
+      "body": { "face": "serif-italic", "weight": 700, "lh": 1.04 },
+      "numeral": { "face": "melt", "year": 2020, "lh": 0.86 },
+      "fx": { "hero": "solid", "enter": "drop", "kicker": "scramble", "arrive": "zoomblur", "tear": false, "echo": false, "pulse": 0.012 }
+    }
+  }
+}

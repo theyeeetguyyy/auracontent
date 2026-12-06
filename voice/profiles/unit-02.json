@@ -1,0 +1,24 @@
+{
+  "name": "unit-02",
+  "engine": "kokoro",
+  "base": {
+    "blend": [["am_michael", 0.45], ["am_onyx", 0.55]],
+    "pace": 1.03
+  },
+  "macros": {
+    "robot": 0.55,
+    "depth": 0.45,
+    "metal": 0.25,
+    "grit": 0.12,
+    "width": 0.3,
+    "space": 0.12
+  },
+  "advanced": {
+    "carrierHz": 88,
+    "bands": 32,
+    "chord": false,
+    "formant": -0.1,
+    "sibilance": 0.65
+  },
+  "loudness": -16
+}

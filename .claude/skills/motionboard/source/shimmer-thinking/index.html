@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #09090b;
+        --panel: #121216;
+        --ink: #f4f4f8;
+        --sub: #9b9bb0;
+        --mut: #6f6f86;
+        --line: rgba(255, 255, 255, 0.08);
+        --accent: #8b7bff;
+        --font-ui: "Inter", -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased; }
+      .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      .a { position: absolute; }
+      svg { display: block; }
+
+      /* ---------- backdrop ---------- */
+      #bg { overflow: hidden; background: #09090b; }
+      .blob { position: absolute; border-radius: 50%; }
+      #b1 { left: -360px; top: -420px; width: 1400px; height: 1040px; background: radial-gradient(closest-side, rgba(104, 78, 255, 0.34) 0%, rgba(104, 78, 255, 0) 100%); }
+      #b2 { left: 1180px; top: 540px; width: 1200px; height: 960px; background: radial-gradient(closest-side, rgba(190, 70, 214, 0.22) 0%, rgba(190, 70, 214, 0) 100%); }
+      #b3 { left: 1260px; top: -340px; width: 1100px; height: 860px; background: radial-gradient(closest-side, rgba(52, 78, 255, 0.2) 0%, rgba(52, 78, 255, 0) 100%); }
+      #b4 { left: -300px; top: 640px; width: 1100px; height: 800px; background: radial-gradient(closest-side, rgba(255, 140, 90, 0.08) 0%, rgba(255, 140, 90, 0) 100%); }
+
+      /* ---------- stage ---------- */
+      #stage { z-index: 4; }
+      #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      #panel { position: absolute; left: 210px; top: 100px; width: 1500px; height: 880px; border-radius: 36px; background: var(--panel); opacity: 0; overflow: hidden;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 100px rgba(0, 0, 0, 0.6), 0 0 160px rgba(104, 78, 255, 0.14); }
+
+      /* header */
+      #hd { left: 0; top: 0; width: 1500px; height: 96px; border-bottom: 1px solid var(--line); }
+      #hmk { left: 40px; top: 25px; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #9b8cff, #6a55f0); display: flex; align-items: center; justify-content: center; color: #fff; }
+      #hname { left: 104px; top: 0; height: 96px; display: flex; align-items: center; gap: 8px; font-size: 32px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+      #hname span { display: flex; color: var(--mut); }
+      #hic { right: 40px; top: 32px; display: flex; gap: 28px; color: var(--mut); }
+
+      /* thread */
+      #thread { left: 0; top: 96px; width: 1500px; height: 640px; overflow: hidden; }
+      #ub { right: 56px; top: 32px; padding: 22px 40px; border-radius: 32px 32px 10px 32px; background: #25223f; border: 1px solid rgba(139, 123, 255, 0.28);
+        font-size: 38px; line-height: 50px; font-weight: 500; letter-spacing: -0.01em; color: #f3f1ff; white-space: nowrap; opacity: 0; transform-origin: 100% 100%; }
+      #av { left: 56px; top: 357px; width: 56px; height: 56px; color: var(--accent); opacity: 0; }
+      .lab { position: absolute; left: 144px; top: 330px; height: 110px; line-height: 110px; font-size: 92px; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; opacity: 0;
+        background-image: linear-gradient(100deg, #5b5b66 0%, #5b5b66 40%, #c4b9ff 44%, #ffffff 48%, #ffffff 52%, #c4b9ff 56%, #5b5b66 60%, #5b5b66 100%);
+        background-size: 300% 100%; background-position: 100% 0%;
+        -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+      .grp { position: absolute; left: 144px; top: 462px; display: flex; gap: 16px; }
+      .chip { height: 62px; padding: 0 28px; border-radius: 31px; background: #1b1b24; border: 1px solid rgba(255, 255, 255, 0.1); color: #b4b4c6; font-size: 28px; line-height: 60px; font-weight: 500; white-space: nowrap; opacity: 0; }
+      .chip.m { font-family: var(--mono); font-size: 27px; }
+      #rep { left: 144px; top: 152px; width: 1290px; font-size: 36px; line-height: 50px; font-weight: 400; letter-spacing: -0.005em; color: #e9e9f1; }
+      #rep .w { display: inline-block; opacity: 0; }
+
+      /* preview card */
+      #pcard { left: 144px; top: 268px; width: 1000px; height: 356px; border-radius: 26px; background: #17171d; border: 1px solid rgba(255, 255, 255, 0.1); overflow: hidden; opacity: 0;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(139, 123, 255, 0.1); }
+      #pbar { left: 0; top: 0; width: 1000px; height: 52px; background: #1c1c24; border-bottom: 1px solid var(--line); }
+      .dt { top: 20px; width: 13px; height: 13px; border-radius: 50%; background: #34343f; }
+      #purl { left: 360px; top: 10px; width: 280px; height: 32px; border-radius: 16px; background: #121217; color: var(--sub); font-size: 18px; line-height: 32px; text-align: center; font-weight: 500; }
+      #ptitle { left: 36px; top: 68px; font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); }
+      #pdate { left: 172px; top: 78px; font-size: 24px; line-height: 32px; color: var(--mut); font-weight: 500; }
+      .hr { left: 36px; width: 600px; height: 62px; border-radius: 16px; background: #1f1f29; }
+      .hr .cb { position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #4a4a5c; }
+      .hr .cf { position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #0d0d12; display: flex; align-items: center; justify-content: center; opacity: 0; }
+      .hr .nm { position: absolute; left: 68px; top: 0; line-height: 62px; font-size: 32px; font-weight: 550; letter-spacing: -0.01em; color: #ececf4; white-space: nowrap; }
+      .hr .sk { position: absolute; right: 18px; top: 0; height: 62px; display: flex; align-items: center; gap: 4px; font-size: 30px; font-weight: 650; color: #c9c3ff; font-variant-numeric: tabular-nums; }
+      #sbox { left: 672px; top: 76px; width: 292px; height: 252px; border-radius: 20px; background: #1f1f29; border: 1px solid rgba(139, 123, 255, 0.25); }
+      #snum { left: 0; top: 18px; width: 292px; height: 130px; }
+      #snum div { position: absolute; left: 0; top: 0; width: 292px; text-align: center; font-size: 124px; line-height: 130px; font-weight: 700; letter-spacing: -0.04em; color: #fff; }
+      #slab { left: 0; top: 150px; width: 292px; text-align: center; font-size: 28px; line-height: 34px; color: var(--sub); font-weight: 500; }
+      #wk { left: 40px; top: 206px; display: flex; gap: 12px; }
+      #wk i { width: 20px; height: 20px; border-radius: 50%; background: #3a3a48; display: block; }
+      #wk i.on { background: #6a5cd0; }
+
+      /* composer */
+      #comp { left: 32px; top: 752px; width: 1436px; height: 96px; border-radius: 32px; background: #18181e; border: 1px solid rgba(255, 255, 255, 0.1); }
+      #plus { left: 24px; top: 22px; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid #3a3a48; color: var(--sub); display: flex; align-items: center; justify-content: center; }
+      #ph { left: 100px; top: 0; line-height: 96px; font-size: 34px; color: #6d6d80; white-space: nowrap; }
+      #typed { left: 100px; top: 0; line-height: 96px; font-size: 34px; color: var(--ink); white-space: pre; font-weight: 450; }
+      #typed .ch { display: none; }
+      #tcar { display: inline-block; width: 0; height: 40px; position: relative; vertical-align: -9px; opacity: 0; }
+      #tcar::after { content: ""; position: absolute; left: 2px; top: 0; width: 3px; height: 40px; border-radius: 2px; background: var(--accent); }
+      #send { left: 1346px; top: 15px; width: 64px; height: 64px; border-radius: 50%; background: #2a2a34; color: #fff; display: flex; align-items: center; justify-content: center; }
+      #ring { left: 1346px; top: 15px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+
+      /* ---------- lockup ---------- */
+      #end { z-index: 8; }
+      #lock { left: 0; top: 0; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: center; gap: 46px; }
+      #lmk { position: relative; width: 156px; height: 156px; border-radius: 40px; background: linear-gradient(135deg, #9b8cff, #6a55f0); box-shadow: 0 26px 60px rgba(120, 100, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3); flex: none; opacity: 0; }
+      #lglyph { position: absolute; left: 36px; top: 36px; width: 84px; height: 84px; opacity: 0; }
+      #lcol { position: relative; opacity: 0; }
+      #lwm { font-size: 176px; line-height: 210px; font-weight: 700; letter-spacing: -0.055em; color: #f6f6fa; white-space: nowrap; }
+      #lsub { margin-top: -4px; margin-left: 6px; font-size: 40px; line-height: 50px; font-weight: 500; letter-spacing: -0.015em; color: var(--sub); white-space: nowrap; }
+
+      /* ---------- finish ---------- */
+      #fx { z-index: 9; pointer-events: none; background: radial-gradient(ellipse 85% 90% at 50% 48%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%); }
+      #grain { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0.14; mix-blend-mode: overlay; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="11" data-width="1920" data-height="1080">
+      <div id="bg" class="layer clip" data-start="0" data-duration="11" data-track-index="0" data-layout-allow-overlap data-layout-allow-overflow>
+        <div id="b1" class="blob"></div><div id="b2" class="blob"></div><div id="b3" class="blob"></div><div id="b4" class="blob"></div>
+      </div>
+
+      <div id="stage" class="layer clip" data-start="0" data-duration="8.4" data-track-index="1" data-layout-allow-overlap data-layout-allow-overflow>
+        <div id="cam" data-layout-allow-overlap data-layout-allow-overflow>
+          <div id="panel" data-layout-allow-overlap data-layout-allow-overflow>
+            <div id="hd" class="a">
+              <div id="hmk" class="a"></div>
+              <div id="hname" class="a">Habit tracker<span id="hchev"></span></div>
+              <div id="hic" class="a"></div>
+            </div>
+            <div id="thread" class="a" data-layout-allow-overlap data-layout-allow-overflow>
+              <div id="ub" class="a">Build a habit tracker with streaks</div>
+              <div id="av" class="a"></div>
+              <div id="l0" class="lab">Thinking…</div>
+              <div id="l1" class="lab">Planning screens…</div>
+              <div id="l2" class="lab">Writing components…</div>
+              <div id="g1" class="grp"><span class="chip">Today view</span><span class="chip">Streak counter</span><span class="chip">Weekly calendar</span></div>
+              <div id="g2" class="grp"><span class="chip m">HabitList.tsx</span><span class="chip m">StreakBadge.tsx</span><span class="chip m">WeekDots.tsx</span></div>
+              <div id="rep" class="a"></div>
+              <div id="pcard" class="a" data-layout-allow-overlap>
+                <div id="pbar" class="a"><span class="a dt" style="left:22px"></span><span class="a dt" style="left:44px"></span><span class="a dt" style="left:66px"></span><div id="purl" class="a">habits.quill.app</div></div>
+                <div id="ptitle" class="a">Today</div>
+                <div id="pdate" class="a">Tue, Dec 1</div>
+                <div id="hr0" class="a hr" style="top:128px"><span class="cb"></span><span class="cf" id="cf0"></span><span class="nm">Read 20 minutes</span><span class="sk" id="sk0"></span></div>
+                <div id="hr1" class="a hr" style="top:198px"><span class="cb"></span><span class="cf" id="cf1"></span><span class="nm">Morning run</span><span class="sk" id="sk1"></span></div>
+                <div id="hr2" class="a hr" style="top:268px"><span class="cb"></span><span class="cf" id="cf2"></span><span class="nm">Write 500 words</span><span class="sk" id="sk2"></span></div>
+                <div id="sbox" class="a">
+                  <div id="snum" class="a"><div id="n20">20</div><div id="n21" style="opacity:0">21</div></div>
+                  <div id="slab" class="a">day streak</div>
+                  <div id="wk" class="a"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i id="wkt"></i></div>
+                </div>
+              </div>
+            </div>
+            <div id="comp" class="a" data-layout-allow-overlap></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="end" class="layer clip" data-start="8" data-duration="3" data-track-index="2" data-layout-allow-overlap>
+        <div id="lock" class="a" data-layout-allow-overlap>
+          <div id="lmk"><div id="lglyph"><svg width="84" height="84" viewBox="0 0 100 100"><path d="M50 6C53 34 66 47 94 50 66 53 53 66 50 94 47 66 34 53 6 50 34 47 47 34 50 6Z" fill="#fff"/></svg></div></div>
+          <div id="lcol"><div id="lwm">Quill</div><div id="lsub">Chat your idea into an app.</div></div>
+        </div>
+      </div>
+
+      <div id="fx" class="layer clip" data-start="0" data-duration="11" data-track-index="3" data-layout-ignore>
+        <svg id="grain" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"><filter id="gn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter><rect width="1920" height="1080" filter="url(#gn)" /></svg>
+      </div>
+    </div>
+
+    <script>
+      /* ---------- icons (lucide-style) ---------- */
+      const ICON = {
+        spark: '<path d="M11 3c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7Z"/><path d="M19 15c.3 2.4 1.1 3.2 3.5 3.5-2.4.3-3.2 1.1-3.5 3.5-.3-2.4-1.1-3.2-3.5-3.5 2.4-.3 3.2-1.1 3.5-3.5Z"/>',
+        up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+        plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+        history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+        more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'
+      };
+      const ic = (n, s, sw, st) =>
+        '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.7) +
+        '" stroke-linecap="round" stroke-linejoin="round"' + (st ? ' style="' + st + '"' : "") + ">" + ICON[n] + "</svg>";
+      const $ = (id) => document.getElementById(id);
+
+      /* ---------- header, avatar, composer ---------- */
+      $("hmk").innerHTML = ic("spark", 28, 2);
+      $("hchev").innerHTML = ic("down", 24, 1.8);
+      $("hic").innerHTML = ic("history", 32) + ic("more", 32);
+      $("av").innerHTML = ic("spark", 56, 1.8);
+
+      const MSG = "Build a habit tracker with streaks";
+      let ch = "";
+      for (let i = 0; i < MSG.length; i++) ch += '<span class="ch" id="ch' + i + '">' + MSG[i] + "</span>";
+      $("comp").innerHTML =
+        '<div id="plus" class="a">' + ic("plus", 28, 1.8) + "</div>" +
+        '<div id="ph" class="a">Ask Quill…</div>' +
+        '<div id="typed" class="a">' + ch + '<span id="tcar"></span></div>' +
+        '<div id="ring" class="a"></div>' +
+        '<div id="send" class="a">' + ic("up", 32, 2.4) + "</div>";
+
+      /* ---------- reply words ---------- */
+      const REPLY = "Your habit tracker is ready with daily check-ins, streak counters and a weekly view.";
+      const words = REPLY.split(" ");
+      $("rep").innerHTML = words.map((w, i) => '<span class="w" id="w' + i + '">' + w + "</span>").join(" ");
+
+      /* ---------- preview card ---------- */
+      ["0", "1", "2"].forEach((i) => { $("cf" + i).innerHTML = ic("check", 20, 3.2); });
+      [12, 8, 21].forEach((n, i) => { $("sk" + i).innerHTML = ic("flame", 26, 2) + n; });
+
+      /* ---------- timeline ---------- */
+      // One baseline tl.set per element (hidden states live in CSS), then .to() tweens with explicit end values.
+      const tl = gsap.timeline({ paused: true });
+      const EXPO = "expo.out";
+      let seed = 26;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const blink = (sel, t0, t1, per) => {
+        let on = true;
+        for (let t = t0; t < t1; t += per / 2) { tl.set(sel, { opacity: on ? 1 : 0 }, t); on = !on; }
+      };
+
+      /* backdrop drift */
+      [["#b1", 90, 60], ["#b2", -110, -50], ["#b3", -90, 70], ["#b4", 80, -40]].forEach((b) => {
+        tl.to(b[0], { x: b[1], y: b[2], duration: 11, ease: "sine.inOut" }, 0);
+      });
+
+      /* camera: slow push toward the shimmer line */
+      gsap.set("#cam", { transformOrigin: "800px 500px" });
+      tl.to("#cam", { scale: 1.05, duration: 7.4, ease: "power1.inOut" }, 0.4);
+
+      /* panel in */
+      tl.set("#panel", { y: 44 }, 0);
+      tl.to("#panel", { opacity: 1, y: 0, duration: 0.9, ease: EXPO }, 0);
+
+      /* typing */
+      const N = MSG.length;
+      let tprev = 0;
+      for (let i = 0; i < N; i++) {
+        let t = 0.3 + 0.75 * Math.pow((i + 1) / N, 0.92) + (rnd() - 0.5) * 0.01;
+        if (t <= tprev) t = tprev + 0.004;
+        tprev = t;
+        tl.set("#ch" + i, { display: "inline" }, t);
+      }
+      blink("#tcar", 0.15, 0.3, 0.3);
+      tl.set("#tcar", { opacity: 1 }, 0.3);
+      tl.set("#tcar", { opacity: 0 }, 1.12);
+      tl.set("#ph", { opacity: 0 }, 0.3);
+      tl.to("#send", { backgroundColor: "#8b7bff", duration: 0.25, ease: "power2.out" }, 0.32);
+
+      /* send press, composer clears, bubble springs up from the composer */
+      const TS = 1.1;
+      tl.to("#send", { scale: 0.84, duration: 0.09, ease: "power2.in" }, TS);
+      tl.to("#send", { scale: 1, duration: 0.4, ease: "back.out(2.4)" }, TS + 0.09);
+      tl.set("#ring", { opacity: 0.6, scale: 1 }, TS + 0.04);
+      tl.to("#ring", { opacity: 0, scale: 1.9, duration: 0.5, ease: "power2.out" }, TS + 0.05);
+      tl.set("#typed", { opacity: 0 }, TS + 0.12);
+      tl.to("#send", { backgroundColor: "#2a2a34", duration: 0.3, ease: "power2.out" }, TS + 0.35);
+      tl.to("#ph", { opacity: 1, duration: 0.4, ease: "power2.out" }, TS + 0.5);
+
+      tl.set("#ub", { y: 560, scale: 0.92 }, 0);
+      tl.to("#ub", { opacity: 1, duration: 0.2, ease: "power1.out" }, TS + 0.1);
+      tl.to("#ub", { y: 0, scale: 1, duration: 0.8, ease: "back.out(1.15)" }, TS + 0.1);
+
+      /* shimmer: three stacked labels share one phase, so the band keeps moving through the cross-fades */
+      const T0 = 1.65;
+      const labs = ["l0", "l1", "l2"].map($);
+      const ph = { p: 100 };
+      const applyPhase = () => { const v = ph.p.toFixed(2) + "% 0%"; labs.forEach((l) => { l.style.backgroundPosition = v; }); };
+      tl.to(ph, { p: 0, duration: 1.1, ease: "none", repeat: 4, onUpdate: applyPhase }, T0);
+
+      tl.set("#av", { scale: 0.6, rotation: -30 }, 0);
+      tl.to("#av", { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2)" }, T0);
+      tl.to("#av", { rotation: 330, duration: 4.65, ease: "none" }, T0 + 0.05);
+
+      const LAB = [[T0, 3.75], [3.75, 5.05], [5.05, 6.25]];
+      LAB.forEach((r, i) => {
+        tl.set("#l" + i, { y: 14 }, 0);
+        tl.to("#l" + i, { opacity: 1, y: 0, duration: 0.4, ease: EXPO }, r[0]);
+        tl.to("#l" + i, { opacity: 0, y: -14, duration: 0.3, ease: "power2.in" }, r[1]);
+      });
+      [["#g1 .chip", 3.75 + 0.3, 5.05], ["#g2 .chip", 5.05 + 0.3, 6.25]].forEach((g) => {
+        tl.set(g[0], { y: 10 }, 0);
+        tl.to(g[0], { opacity: 1, y: 0, duration: 0.4, ease: EXPO, stagger: 0.1 }, g[1]);
+        tl.to(g[0], { opacity: 0, y: -8, duration: 0.25, ease: "power2.in" }, g[2]);
+      });
+
+      /* answer: reply streams in word by word, avatar settles */
+      const RS = 6.3, RG = 0.045;
+      words.forEach((w, i) => {
+        tl.set("#w" + i, { y: 6 }, 0);
+        tl.to("#w" + i, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, RS + i * RG);
+      });
+      tl.to("#av", { scale: 0.8, y: -206, duration: 0.55, ease: "expo.out" }, 6.2);
+
+      /* preview card */
+      tl.set("#pcard", { y: 36, scale: 0.97 }, 0);
+      tl.to("#pcard", { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: EXPO }, 6.55);
+      [7.0, 7.2, 7.4].forEach((t, i) => {
+        tl.set("#cf" + i, { scale: 0.4 }, 0);
+        tl.to("#cf" + i, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.6)" }, t);
+      });
+      tl.to("#n20", { opacity: 0, y: -26, duration: 0.25, ease: "power2.in" }, 7.5);
+      tl.set("#n21", { y: 26 }, 0);
+      tl.to("#n21", { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.8)" }, 7.58);
+      tl.to("#wkt", { backgroundColor: "#8b7bff", duration: 0.3, ease: "power2.out" }, 7.55);
+
+      /* out and lockup */
+      tl.to("#cam", { opacity: 0, duration: 0.3, ease: "power2.in" }, 7.8);
+      tl.set("#lmk", { scale: 0.85 }, 0);
+      tl.set("#lglyph", { scale: 0.2, rotation: -50 }, 0);
+      tl.set("#lcol", { y: 30 }, 0);
+      tl.to("#lmk", { opacity: 1, scale: 1, duration: 0.65, ease: EXPO }, 8.15);
+      tl.to("#lglyph", { opacity: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)" }, 8.2);
+      tl.to("#lcol", { opacity: 1, y: 0, duration: 0.65, ease: EXPO }, 8.25);
+
+      tl.set({}, {}, 11);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

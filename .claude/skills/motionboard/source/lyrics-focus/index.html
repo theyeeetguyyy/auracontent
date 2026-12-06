@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #09090b;
+        --ink: #f4f4f6;
+        --acc: #ff5b79;
+        --acc-ink: #1d0a11;
+        --font-ui: "Inter", -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg);
+        font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased;
+      }
+      .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      svg { display: block; flex: none; }
+
+      /* ---------- ambient glow ---------- */
+      #glow { opacity: 0.8; }
+      #glowIn {
+        position: absolute; left: -200px; top: -200px; width: 2320px; height: 1480px;
+        background:
+          radial-gradient(ellipse 38% 41% at 26.5% 60%, rgba(255, 91, 121, 0.26) 0%, rgba(255, 91, 121, 0) 70%),
+          radial-gradient(ellipse 24% 24% at 81.5% 23.7%, rgba(255, 91, 121, 0.10) 0%, rgba(255, 91, 121, 0) 70%);
+      }
+
+      /* ---------- now playing (left column) ---------- */
+      #np { opacity: 0; position: absolute; left: 0; top: 0; width: 720px; height: 1080px; }
+      #brand { position: absolute; left: 140px; top: 78px; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; color: rgba(244, 244, 246, 0.82); }
+      #art { position: absolute; left: 140px; top: 190px; width: 420px; height: 420px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), 0 0 120px rgba(255, 91, 121, 0.22); }
+      #ttl { position: absolute; left: 140px; top: 648px; font-size: 52px; line-height: 60px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }
+      #art2 { position: absolute; left: 140px; top: 716px; font-size: 32px; line-height: 40px; font-weight: 500; color: rgba(244, 244, 246, 0.58); white-space: nowrap; }
+      #bar { position: absolute; left: 140px; top: 812px; width: 420px; height: 6px; border-radius: 3px; background: rgba(244, 244, 246, 0.18); overflow: hidden; }
+      #barFill { position: absolute; left: 0; top: 0; height: 6px; width: 0; border-radius: 3px; background: rgba(244, 244, 246, 0.92); }
+      #t0, #t1 { position: absolute; top: 836px; font-size: 26px; line-height: 32px; font-weight: 500; color: rgba(244, 244, 246, 0.5); font-variant-numeric: tabular-nums; }
+      #t0 { left: 140px; }
+      #t1 { left: 560px; transform: translateX(-100%); }
+
+      /* ---------- lyrics ---------- */
+      #pill { opacity: 0; position: absolute; left: 720px; top: 78px; display: flex; align-items: center; gap: 14px; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: 0.16em; color: var(--acc); }
+      #eq { display: flex; align-items: flex-end; gap: 4px; height: 26px; }
+      #eq i { display: block; width: 5px; height: 12px; border-radius: 2px; background: var(--acc); }
+      #lyr {
+        opacity: 0; position: absolute; left: 720px; top: 120px; width: 1100px; height: 840px; overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 16%, #000 84%, rgba(0,0,0,0) 100%);
+        mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 16%, #000 84%, rgba(0,0,0,0) 100%);
+      }
+      #lines { position: absolute; left: 0; top: 45px; width: 1100px; height: 1600px; }
+      .ln {
+        position: absolute; left: 0; width: 1100px; height: 150px; line-height: 150px; white-space: nowrap;
+        font-size: 82px; font-weight: 700; letter-spacing: -0.025em; color: #fff; transform-origin: 0% 50%;
+      }
+
+      /* ---------- reaction ---------- */
+      #react { opacity: 0; position: absolute; left: 1650px; top: 850px; width: 100px; height: 100px; }
+      #ring { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50px; border: 3px solid var(--acc); opacity: 0; }
+      #btn { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50px; background: rgba(255, 255, 255, 0.09); border: 2px solid rgba(255, 255, 255, 0.18); display: flex; align-items: center; justify-content: center; }
+      #cnt { opacity: 0; position: absolute; left: 1600px; top: 966px; width: 200px; text-align: center; font-size: 26px; line-height: 32px; font-weight: 600; color: rgba(244, 244, 246, 0.6); font-variant-numeric: tabular-nums; }
+      #hearts { pointer-events: none; }
+      .ht { position: absolute; opacity: 0; }
+
+      /* ---------- lockup ---------- */
+      #lockDim { background: radial-gradient(ellipse 50% 46% at 50% 50%, rgba(9, 9, 11, 0.94) 0%, rgba(9, 9, 11, 0.7) 58%, rgba(9, 9, 11, 0) 100%); opacity: 0; }
+      #lock { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      #mark { width: 108px; height: 108px; opacity: 0; }
+      #wm { margin-top: 36px; font-size: 156px; line-height: 150px; font-weight: 700; letter-spacing: -0.045em; opacity: 0; }
+      #tg { margin-top: 26px; font-size: 42px; line-height: 52px; font-weight: 500; letter-spacing: -0.012em; color: rgba(244, 244, 246, 0.62); opacity: 0; }
+
+      #grain { pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.1 -0.2'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
+      #vig { pointer-events: none; background: radial-gradient(ellipse 82% 88% at 50% 50%, rgba(0,0,0,0) 54%, rgba(0,0,0,0.55) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="11" data-width="1920" data-height="1080">
+      <div id="glow" class="clip full" data-start="0" data-duration="11" data-track-index="0" data-layout-ignore><div id="glowIn"></div></div>
+
+      <div id="np" class="clip" data-start="0" data-duration="11" data-track-index="1" data-layout-allow-overlap>
+        <div id="brand">
+          <svg width="40" height="40" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#ff5b79"/><rect x="11" y="19" width="5" height="10" rx="2.5" fill="#1d0a11"/><rect x="19" y="12" width="5" height="24" rx="2.5" fill="#1d0a11"/><rect x="27" y="16" width="5" height="16" rx="2.5" fill="#1d0a11"/><rect x="35" y="21" width="5" height="6" rx="2.5" fill="#1d0a11"/></svg>
+          <span>Cadence</span>
+        </div>
+        <div id="art">
+          <svg width="420" height="420" viewBox="0 0 420 420">
+            <defs>
+              <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a92"/><stop offset="0.55" stop-color="#e33a63"/><stop offset="1" stop-color="#4a1226"/></linearGradient>
+              <linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b0c1a"/><stop offset="1" stop-color="#12060c"/></linearGradient>
+            </defs>
+            <rect width="420" height="420" fill="url(#ag)"/>
+            <circle cx="210" cy="188" r="104" fill="#ffc2cd"/>
+            <circle cx="210" cy="188" r="104" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2"/>
+            <path d="M0 262 C60 238 110 246 170 262 S290 286 340 262 S400 240 420 248 V420 H0 Z" fill="#3a1020"/>
+            <path d="M0 308 C70 288 120 296 190 312 S310 330 360 308 S405 296 420 300 V420 H0 Z" fill="url(#ab)"/>
+            <path d="M0 356 C80 340 140 348 210 360 S330 372 420 350 V420 H0 Z" fill="#0b0408"/>
+            <g stroke="#ffc2cd" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"><path d="M92 276 H170"/><path d="M250 282 H330"/><path d="M128 300 H210"/></g>
+          </svg>
+        </div>
+        <div id="ttl">Slow Tide</div>
+        <div id="art2">Marlowe Reyes</div>
+        <div id="bar"><div id="barFill"></div></div>
+        <div id="t0">1:12</div>
+        <div id="t1">3:41</div>
+      </div>
+
+      <div id="pill" class="clip" data-start="0" data-duration="11" data-track-index="2" data-layout-allow-overlap>
+        <div id="eq"><i></i><i></i><i></i><i></i></div>
+        <span>LIVE LYRICS</span>
+      </div>
+
+      <div id="lyr" class="clip" data-start="0" data-duration="11" data-track-index="3" data-layout-allow-overlap>
+        <div id="lines" data-layout-allow-overlap></div>
+      </div>
+
+      <div id="react" class="clip" data-start="0" data-duration="11" data-track-index="4" data-layout-allow-overlap>
+        <div id="ring"></div>
+        <div id="btn">
+          <svg id="btnHeart" width="46" height="46" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2 0 3.5 1.1 4.4 2.6.9-1.5 2.4-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z" fill="#ff5b79"/></svg>
+        </div>
+      </div>
+      <div id="cnt" class="clip" data-start="0" data-duration="11" data-track-index="5" data-layout-allow-overlap>2,418</div>
+      <div id="hearts" class="clip full" data-start="0" data-duration="11" data-track-index="6" data-layout-ignore></div>
+
+      <div id="lockDim" class="clip full" data-start="0" data-duration="11" data-track-index="7" data-layout-ignore></div>
+      <div id="lock" class="clip" data-start="0" data-duration="11" data-track-index="8" data-layout-allow-overlap>
+        <svg id="mark" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#ff5b79"/><rect x="11" y="19" width="5" height="10" rx="2.5" fill="#1d0a11"/><rect x="19" y="12" width="5" height="24" rx="2.5" fill="#1d0a11"/><rect x="27" y="16" width="5" height="16" rx="2.5" fill="#1d0a11"/><rect x="35" y="21" width="5" height="6" rx="2.5" fill="#1d0a11"/></svg>
+        <div id="wm">Cadence</div>
+        <div id="tg">Every word, right on the beat.</div>
+      </div>
+
+      <div id="grain" class="clip full" data-start="0" data-duration="11" data-track-index="9" data-layout-ignore></div>
+      <div id="vig" class="clip full" data-start="0" data-duration="11" data-track-index="10" data-layout-ignore></div>
+    </div>
+
+    <script>
+      /* ---------- seeded PRNG ---------- */
+      function rng(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const R = rng(20261130);
+
+      /* ---------- lyrics (original) ---------- */
+      const LYRICS = [
+        "City lights go soft",
+        "Out past the last train",
+        "Rain taps on the glass",
+        "We're learning to stay",
+        "Your hands know the way",
+        "Turn it up, don't fade",
+        "Every note is ours",
+        "Hold it till the dawn",
+        "Keep this song alive",
+        "Play it one more time"
+      ];
+      const START_IDX = 2;          // active line at t = 0
+      const PITCH = 150;
+      const linesEl = document.getElementById("lines");
+      const WORDS = []; // WORDS[i] = array of word elements
+      LYRICS.forEach((txt, i) => {
+        const ln = document.createElement("div");
+        ln.className = "ln";
+        ln.id = "ln" + i;
+        ln.style.top = i * PITCH + "px";
+        WORDS[i] = [];
+        txt.split(" ").forEach((w, k, arr) => {
+          const s = document.createElement("span");
+          s.className = "w";
+          s.textContent = w;
+          ln.appendChild(s);
+          WORDS[i].push(s);
+          if (k < arr.length - 1) ln.appendChild(document.createTextNode(" "));
+        });
+        linesEl.appendChild(ln);
+      });
+
+      /* per-line state by distance from the active line (d > 0 = coming up, d < 0 = already sung) */
+      function lineState(d) {
+        const a = Math.abs(d);
+        const far = [0.35, 0.22, 0.12, 0.07, 0.04];
+        const o = d === 0 ? 1 : far[Math.min(a, 5) - 1];
+        const b = a <= 1 ? 0 : a === 2 ? 1.6 : a === 3 ? 4 : 6;
+        const s = a === 0 ? 1 : 0.88;
+        return { opacity: o, filter: "blur(" + b + "px)", scale: s };
+      }
+      LYRICS.forEach((_, i) => {
+        const st = lineState(i - START_IDX);
+        const el = document.getElementById("ln" + i);
+        el.style.opacity = st.opacity;
+        el.style.filter = st.filter;
+        WORDS[i].forEach((w) => { w.style.opacity = i < START_IDX ? 1 : 0.45; });
+      });
+
+      /* ---------- hearts ---------- */
+      const HEART_PATH = "M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2 0 3.5 1.1 4.4 2.6.9-1.5 2.4-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z";
+      const HCOL = ["#ff5b79", "#ff5b79", "#ff7f95", "#ff3f62", "#ffa0b0"];
+      const HEARTS = [];
+      const heartsEl = document.getElementById("hearts");
+      for (let i = 0; i < 18; i++) {
+        const size = 36 + Math.round(R() * 30);
+        const h = {
+          el: null, size: size,
+          t0: 5.1 + i * 0.04 + R() * 0.2,
+          life: 1.3 + R() * 0.2,
+          rise: 380 + R() * 420,
+          dx: -80 + R() * 250,
+          rot: -26 + R() * 52,
+          col: HCOL[i % HCOL.length]
+        };
+        const el = document.createElement("div");
+        el.className = "ht";
+        h.x0 = 1700 + (R() - 0.5) * 70;
+        el.style.left = h.x0 - size / 2 + "px";
+        el.style.top = 900 - size / 2 + "px";
+        el.style.width = size + "px";
+        el.style.height = size + "px";
+        el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24"><path d="' + HEART_PATH + '" fill="' + h.col + '"/></svg>';
+        heartsEl.appendChild(el);
+        h.el = el;
+        HEARTS.push(h);
+      }
+
+      /* ---------- text state driven by timeline time ---------- */
+      const barFill = document.getElementById("barFill");
+      const t0El = document.getElementById("t0");
+      const cntEl = document.getElementById("cnt");
+      const eqBars = Array.prototype.slice.call(document.querySelectorAll("#eq i"));
+      function fmt(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+      function render(t) {
+        const cur = 72 + t;
+        barFill.style.width = (420 * cur / 221).toFixed(2) + "px";
+        t0El.textContent = fmt(cur);
+        let n = 0;
+        for (let i = 0; i < HEARTS.length; i++) if (HEARTS[i].t0 <= t) n++;
+        const v = 2418 + n * 3;
+        cntEl.textContent = Math.floor(v / 1000) + "," + ("00" + (v % 1000)).slice(-3);
+        for (let k = 0; k < eqBars.length; k++) {
+          const hgt = 9 + 15 * Math.abs(Math.sin(t * (4.1 + k * 1.3) + k * 1.7));
+          eqBars[k].style.height = hgt.toFixed(1) + "px";
+        }
+      }
+    </script>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const EXPO = "expo.out";
+      const DUR = 11;
+
+      render(0);
+      tl.to({ v: 0 }, { v: 1, duration: DUR, ease: "none", onUpdate: () => render(tl.time()) }, 0);
+
+      // initial states
+      tl.set("#np", { opacity: 0, y: 18 }, 0);
+      tl.set("#pill", { opacity: 0, y: 10 }, 0);
+      tl.set("#lyr", { opacity: 0 }, 0);
+      tl.set("#react", { opacity: 0 }, 0);
+      tl.set("#cnt", { opacity: 0 }, 0);
+      tl.set("#ring", { opacity: 0, scale: 1 }, 0);
+      tl.set("#btn", { scale: 1, backgroundColor: "rgba(255,255,255,0.09)" }, 0);
+      tl.set("#btnHeart", { scale: 1 }, 0);
+      tl.set("#glow", { opacity: 0.8 }, 0);
+      tl.set("#glowIn", { x: 0, y: 0 }, 0);
+      tl.set("#lockDim", { opacity: 0 }, 0);
+      tl.set("#mark", { opacity: 0, y: 16, scale: 0.9 }, 0);
+      tl.set("#wm", { opacity: 0, y: 24 }, 0);
+      tl.set("#tg", { opacity: 0, y: 16 }, 0);
+      tl.set("#lines", { y: 0 }, 0);
+      LYRICS.forEach((_, i) => {
+        tl.set("#ln" + i, lineState(i - START_IDX), 0);
+        tl.set(WORDS[i], { opacity: i < START_IDX ? 1 : 0.45 }, 0);
+      });
+
+      // fade-in
+      tl.to("#np", { opacity: 1, y: 0, duration: 0.8, ease: EXPO }, 0.05);
+      tl.to("#pill", { opacity: 1, y: 0, duration: 0.7, ease: EXPO }, 0.15);
+      tl.to("#lyr", { opacity: 1, duration: 0.7, ease: "power2.out" }, 0.1);
+      tl.to("#react", { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.3);
+      tl.to("#cnt", { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.3);
+
+      // ambient glow drifts all film
+      tl.to("#glowIn", { x: -70, y: 40, duration: DUR, ease: "sine.inOut" }, 0);
+
+      // word fills: dim to bright as each word is sung
+      function fillLine(i, start, span) {
+        const ws = WORDS[i];
+        const weights = ws.map((w) => w.textContent.length + 1);
+        const total = weights.reduce((a, b) => a + b, 0);
+        let acc = 0;
+        ws.forEach((w, k) => {
+          tl.to(w, { opacity: 1, duration: 0.22, ease: "power1.out" }, start + span * (acc / total));
+          acc += weights[k];
+        });
+      }
+      fillLine(START_IDX, 0.75, 0.62);
+
+      // one eased scroll per line on a steady beat (1.2 s)
+      const SCROLLS = 5;
+      for (let s = 1; s <= SCROLLS; s++) {
+        const T = 1.6 + 1.2 * (s - 1);
+        const active = START_IDX + s;
+        tl.to("#lines", { y: -s * PITCH, duration: 0.5, ease: "power3.inOut" }, T);
+        LYRICS.forEach((_, i) => {
+          tl.to("#ln" + i, Object.assign({ duration: 0.5, ease: "power3.inOut" }, lineState(i - active)), T);
+        });
+        fillLine(active, T + 0.34, 0.66);
+        // beat pulse on the ambient glow
+        tl.to("#glow", { opacity: 1, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, T);
+      }
+
+      // reaction button press, hearts float up and fade
+      tl.to("#btn", { scale: 0.86, backgroundColor: "rgba(255,91,121,0.35)", duration: 0.12, ease: "power2.out" }, 5.05);
+      tl.to("#btn", { scale: 1, backgroundColor: "rgba(255,255,255,0.09)", duration: 0.5, ease: "back.out(2.2)" }, 5.17);
+      tl.to("#btnHeart", { scale: 1.25, duration: 0.14, ease: "power2.out" }, 5.05);
+      tl.to("#btnHeart", { scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 5.19);
+      tl.to("#ring", { opacity: 0.55, duration: 0.05, ease: "none" }, 5.08);
+      tl.to("#ring", { scale: 2.1, duration: 0.7, ease: "power2.out" }, 5.08);
+      tl.to("#ring", { opacity: 0, duration: 0.65, ease: "power1.out" }, 5.13);
+
+      HEARTS.forEach((h) => {
+        tl.set(h.el, { opacity: 0, scale: 0.3, x: 0, y: 0, rotation: 0 }, 0);
+        tl.to(h.el, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.8)" }, h.t0);
+        tl.to(h.el, { y: -h.rise, duration: h.life, ease: "power1.out" }, h.t0);
+        tl.to(h.el, { x: h.dx, rotation: h.rot, duration: h.life, ease: "sine.inOut" }, h.t0);
+        tl.to(h.el, { opacity: 0, duration: 0.6, ease: "power1.in" }, h.t0 + h.life - 0.6);
+      });
+
+      // lyrics, player and hearts leave completely, then the lockup arrives
+      tl.to(["#lyr", "#np"], { opacity: 0, duration: 0.35, ease: "power2.in" }, 7.5);
+      tl.to(["#pill", "#react", "#cnt", "#hearts"], { opacity: 0, duration: 0.3, ease: "power2.in" }, 7.5);
+      tl.to("#lockDim", { opacity: 1, duration: 0.9, ease: "power2.out" }, 7.85);
+      tl.to("#mark", { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: EXPO }, 7.9);
+      tl.to("#wm", { opacity: 1, y: 0, duration: 0.8, ease: EXPO }, 8.0);
+      tl.to("#tg", { opacity: 1, y: 0, duration: 0.6, ease: EXPO }, 8.2);
+
+      tl.set({}, {}, DUR);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

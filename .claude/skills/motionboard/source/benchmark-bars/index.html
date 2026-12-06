@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --base: #09090b;
+        --accent: #7b8cff;
+        --accent-hi: #a9b4ff;
+        --accent-lo: #4f5bf0;
+        --ink: #f4f4f5;
+        --mut: #9a9aa6;
+        --soft: #d2d2da;
+        --line: rgba(255, 255, 255, 0.09);
+        --font-ui: "Inter", -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--base); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--base); font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased; }
+      .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+
+      /* ---------- background ---------- */
+      .gridbg {
+        position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0.9;
+        background-image: linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+        background-size: 120px 120px; background-position: 0 0;
+        -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 0%, transparent 100%); mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 0%, transparent 100%);
+      }
+      #glow1 { position: absolute; left: 260px; top: 160px; width: 1400px; height: 900px; opacity: 0; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(123,140,255,0.20) 0%, rgba(123,140,255,0.07) 45%, rgba(123,140,255,0) 72%); }
+      #fx { pointer-events: none; z-index: 5; }
+      #fx .vig { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse 85% 78% at 50% 48%, rgba(0,0,0,0) 54%, rgba(0,0,0,0.6) 100%); }
+      #fx .grain { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0.07; mix-blend-mode: overlay; }
+
+      /* ---------- chart ---------- */
+      #ttl { position: absolute; left: 190px; top: 62px; font-size: 52px; line-height: 60px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); opacity: 0; white-space: nowrap; }
+      #sub { position: absolute; left: 190px; top: 132px; font-size: 28px; line-height: 34px; font-weight: 500; color: var(--mut); opacity: 0; white-space: nowrap; letter-spacing: -0.005em; }
+
+      .gl { position: absolute; left: 270px; width: 0; height: 2px; background: rgba(255,255,255,0.09); }
+      #g0 { height: 3px; background: rgba(255,255,255,0.32); }
+      .gy { position: absolute; left: 170px; width: 82px; text-align: right; font-size: 26px; line-height: 30px; height: 30px; font-weight: 500; color: var(--mut); font-variant-numeric: tabular-nums; opacity: 0; }
+
+      .col { position: absolute; bottom: 160px; width: 180px; height: 0; }
+      .fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 14px 14px 0 0; overflow: hidden; background: linear-gradient(180deg, #4b4b56 0%, #30303a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
+      #colV .fill { background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 38%, var(--accent-lo) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45); }
+      .sheen { position: absolute; left: 0; top: 0; width: 100%; height: 55%; opacity: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0) 100%); }
+      .bglow { position: absolute; left: -40px; right: -40px; top: -20px; bottom: 0; opacity: 0; background: var(--accent); filter: blur(56px); border-radius: 40px; }
+      .val { position: absolute; left: -60px; width: 300px; bottom: 100%; margin-bottom: 14px; text-align: center; font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -0.02em; color: var(--soft); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; opacity: 0; white-space: nowrap; text-shadow: 0 0 6px #09090b, 0 0 14px #09090b, 0 0 24px #09090b; }
+      #valV { left: -100px; width: 380px; font-size: 108px; line-height: 108px; font-weight: 800; letter-spacing: -0.035em; color: var(--ink); margin-bottom: 18px; }
+      .mlab { position: absolute; top: 944px; width: 276px; text-align: center; font-size: 30px; line-height: 36px; font-weight: 600; color: var(--mut); opacity: 0; letter-spacing: -0.005em; }
+      #mlabV { font-size: 40px; font-weight: 700; color: var(--accent-hi); letter-spacing: -0.02em; }
+      #chip { position: absolute; left: 1286px; top: 214px; width: 450px; height: 46px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 28px; font-weight: 650; color: var(--accent-hi); background: rgba(123,140,255,0.16); box-shadow: inset 0 0 0 1px rgba(123,140,255,0.45); opacity: 0; white-space: nowrap; letter-spacing: -0.005em; }
+
+      /* ---------- lockup ---------- */
+      .mk { position: relative; display: block; width: 1em; height: 1em; flex: 0 0 auto; }
+      .mk svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+      #lk { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .lrow { display: flex; align-items: center; gap: 36px; }
+      #lmk { font-size: 150px; }
+      .wmask { overflow: hidden; height: 190px; padding: 0 6px; }
+      #wm { display: block; font-size: 150px; line-height: 190px; font-weight: 700; letter-spacing: -0.045em; color: var(--ink); }
+      #tag { margin-top: 26px; font-size: 38px; font-weight: 500; letter-spacing: -0.005em; color: var(--mut); opacity: 0; }
+      #tag b { font-weight: 500; color: var(--soft); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="11" data-width="1920" data-height="1080">
+
+      <div id="bg" class="clip full" data-start="0" data-duration="11" data-track-index="0" data-layout-allow-overlap>
+        <div class="gridbg"></div>
+        <div id="glow1"></div>
+      </div>
+
+      <div id="chart" class="clip full" data-start="0" data-duration="7.7" data-track-index="1" data-layout-allow-overlap>
+        <div id="ttl">Tasks solved, SWE-style benchmark</div>
+        <div id="sub">Share of tasks resolved &middot; higher is better</div>
+
+        <div class="gl" id="g60" style="top:481px"></div>
+        <div class="gl" id="g40" style="top:627px"></div>
+        <div class="gl" id="g20" style="top:773px"></div>
+        <div class="gl" id="g0" style="top:919px"></div>
+        <div class="gy" style="top:467px">60%</div>
+        <div class="gy" style="top:613px">40%</div>
+        <div class="gy" style="top:759px">20%</div>
+        <div class="gy" style="top:905px">0</div>
+
+        <div class="col" id="colA" style="left:317px" data-layout-allow-overflow><div class="fill"></div><div class="val" id="valA" data-layout-allow-overflow>0.0%</div></div>
+        <div class="col" id="colB" style="left:593px" data-layout-allow-overflow><div class="fill"></div><div class="val" id="valB" data-layout-allow-overflow>0.0%</div></div>
+        <div class="col" id="colC" style="left:869px" data-layout-allow-overflow><div class="fill"></div><div class="val" id="valC" data-layout-allow-overflow>0.0%</div></div>
+        <div class="col" id="colD" style="left:1145px" data-layout-allow-overflow><div class="fill"></div><div class="val" id="valD" data-layout-allow-overflow>0.0%</div></div>
+        <div class="col" id="colV" style="left:1421px" data-layout-allow-overflow>
+          <div class="bglow" id="bglow"></div>
+          <div class="fill"><div class="sheen" id="sheen"></div></div>
+          <div class="val" id="valV" data-layout-allow-overflow>0.0%</div>
+        </div>
+
+        <div class="mlab" id="mlabA" style="left:269px">Model A</div>
+        <div class="mlab" id="mlabB" style="left:545px">Model B</div>
+        <div class="mlab" id="mlabC" style="left:821px">Model C</div>
+        <div class="mlab" id="mlabD" style="left:1097px">Model D</div>
+        <div class="mlab" id="mlabV" style="left:1373px">Vector</div>
+
+        <div id="chip">+14.4 pts over the next best</div>
+      </div>
+
+      <div id="lock" class="clip full" data-start="7.5" data-duration="3.5" data-track-index="2" data-layout-allow-overlap>
+        <div id="lk" class="full"><div class="lrow">
+          <span class="mk" id="lmk"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="vOuter" d="M16 20 L50 82 L84 20" stroke="#f4f4f5" stroke-width="11" stroke-dasharray="145" stroke-dashoffset="145"/><path id="vInner" d="M36 18 L50 44 L64 18" stroke="#7b8cff" stroke-width="7" stroke-dasharray="64" stroke-dashoffset="64"/></svg></span>
+          <div class="wmask"><span id="wm">Vector</span></div>
+        </div>
+        <div id="tag">Ship the fix, <b>not the ticket.</b></div>
+        </div>
+      </div>
+
+      <div id="fx" class="clip full" data-start="0" data-duration="11" data-track-index="3" data-layout-ignore>
+        <div class="vig"></div>
+        <svg class="grain" viewBox="0 0 1920 1080" preserveAspectRatio="none"><filter id="nz"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/></filter><rect width="1920" height="1080" filter="url(#nz)"/></svg>
+      </div>
+    </div>
+
+    <script>
+      const EXPO = "expo.out";
+      const tl = gsap.timeline({ paused: true });
+
+      /* ---------- chart geometry ---------- */
+      const PX = 7.3;            // pixels per percentage point; baseline at y=920
+      const BARS = [
+        { id: "A", v: 41.2, at: 1.30, dur: 1.25, ease: "power3.out" },
+        { id: "B", v: 48.7, at: 1.55, dur: 1.25, ease: "power3.out" },
+        { id: "C", v: 52.9, at: 1.80, dur: 1.25, ease: "power3.out" },
+        { id: "D", v: 57.4, at: 2.05, dur: 1.25, ease: "power3.out" },
+        { id: "V", v: 71.8, at: 3.05, dur: 1.9, ease: "power3.out" },
+      ];
+
+      // one eased proxy drives bar height and counted value together
+      BARS.forEach((b) => {
+        const col = document.getElementById("col" + b.id);
+        const val = document.getElementById("val" + b.id);
+        const E = gsap.parseEase(b.ease);
+        const o = { u: 0 };
+        const upd = () => {
+          const p = E(o.u);
+          col.style.height = (p * b.v * PX).toFixed(2) + "px";
+          val.textContent = (p * b.v).toFixed(1) + "%";
+        };
+        upd();
+        tl.to(o, { u: 1, duration: b.dur, ease: "none", onUpdate: upd }, b.at);
+        tl.to(val, { opacity: 1, duration: 0.35, ease: "power2.out" }, b.at);
+        tl.to("#mlab" + b.id, { opacity: 1, duration: 0.6, ease: EXPO }, b.at);
+      });
+
+      /* ---------- initial transforms (visibility is hidden in CSS) ---------- */
+      gsap.set("#ttl", { y: 22 });
+      gsap.set("#sub", { y: 16 });
+      gsap.set(".gy", { y: 6 });
+      gsap.set("#sheen", { yPercent: -110 });
+      gsap.set("#valV", { transformOrigin: "50% 100%" });
+      gsap.set("#chip", { y: 14 });
+      gsap.set("#wm", { yPercent: 105 });
+      gsap.set("#tag", { y: 20 });
+
+      /* ---------- background glow ---------- */
+      tl.to("#glow1", { opacity: 0.7, duration: 1.4, ease: "power2.out" }, 0.1);
+
+      /* ---------- axes and gridlines draw in ---------- */
+      tl.to("#ttl", { opacity: 1, y: 0, duration: 0.9, ease: EXPO }, 0.12);
+      tl.to("#sub", { opacity: 1, y: 0, duration: 0.9, ease: EXPO }, 0.3);
+      tl.to("#g0", { width: 1380, duration: 1.0, ease: EXPO }, 0.4);
+      tl.to("#g20", { width: 1380, duration: 0.9, ease: EXPO }, 0.55);
+      tl.to("#g40", { width: 1380, duration: 0.9, ease: EXPO }, 0.65);
+      tl.to("#g60", { width: 1380, duration: 0.9, ease: EXPO }, 0.75);
+      tl.to(".gy", { opacity: 1, y: 0, duration: 0.7, ease: EXPO, stagger: 0.08 }, 0.55);
+
+      /* ---------- Vector: glow, sheen, pop, chip ---------- */
+      tl.to("#bglow", { opacity: 0.42, duration: 1.3, ease: "power2.out" }, 3.4);
+      tl.to("#glow1", { opacity: 1, duration: 1.2, ease: "power2.out" }, 3.4);
+      tl.to("#sheen", { opacity: 1, duration: 0.01 }, 4.85);
+      tl.to("#sheen", { yPercent: 190, duration: 0.95, ease: "power2.inOut" }, 4.85);
+      tl.to("#sheen", { opacity: 0, duration: 0.2, ease: "power1.out" }, 5.6);
+      tl.to("#valV", { scale: 1.07, duration: 0.22, ease: "power2.out" }, 4.75);
+      tl.to("#valV", { scale: 1, duration: 0.5, ease: "power2.inOut" }, 4.97);
+      tl.to("#chip", { opacity: 1, y: 0, duration: 0.8, ease: EXPO }, 5.0);
+      tl.to("#bglow", { opacity: 0.30, duration: 1.4, ease: "sine.inOut" }, 5.2);
+
+      /* ---------- clear the chart ---------- */
+      tl.to("#chart", { opacity: 0, y: -34, duration: 0.55, ease: "power2.in" }, 7.0);
+      tl.to("#glow1", { opacity: 0.55, duration: 0.8, ease: "power2.inOut" }, 7.1);
+
+      /* ---------- lockup (settled by 8.75, holds to 11.0) ---------- */
+      tl.to("#vOuter", { strokeDashoffset: 0, duration: 0.7, ease: "power2.out" }, 7.7);
+      tl.to("#vInner", { strokeDashoffset: 0, duration: 0.55, ease: "power2.out" }, 7.9);
+      tl.to("#wm", { yPercent: 0, duration: 0.8, ease: EXPO }, 7.8);
+      tl.to("#tag", { opacity: 1, y: 0, duration: 0.75, ease: EXPO }, 8.0);
+
+      tl.set({}, {}, 11);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

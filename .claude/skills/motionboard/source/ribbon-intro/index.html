@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #050507;
+        --ink: #f4f4f6;
+        --acc: #6a4bff;
+        --font-ui: "Inter", -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+      #root {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg);
+        font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased;
+      }
+      .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+
+      /* lockup text (the K itself is drawn on the canvas) */
+      #lock { z-index: 5; pointer-events: none; }
+      #wm {
+        position: absolute; left: 901px; top: 383px; height: 232px; line-height: 232px; white-space: nowrap;
+        font-weight: 800; font-size: 232px; letter-spacing: -0.04em; color: #f4f4f6; opacity: 0;
+      }
+      #spec {
+        position: absolute; left: 909px; top: 598px; width: 200px; height: 6px; border-radius: 3px; opacity: 0;
+        transform-origin: 0 50%;
+        background: linear-gradient(90deg, hsl(262,85%,62%), hsl(215,90%,58%), hsl(180,90%,52%), hsl(130,80%,52%), hsl(60,95%,56%), hsl(20,95%,58%), hsl(335,88%,60%));
+      }
+      #tag {
+        position: absolute; left: 905px; top: 628px; white-space: nowrap; opacity: 0;
+        font-weight: 500; font-size: 44px; line-height: 1.2; letter-spacing: -0.01em; color: #bdb7dd;
+      }
+
+      /* finish */
+      #grain {
+        z-index: 8; pointer-events: none; opacity: 0.07; background-size: 256px 256px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      #vig { z-index: 9; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10.5" data-width="1920" data-height="1080">
+      <div id="stage" class="clip full" data-start="0" data-duration="10.5" data-track-index="0">
+        <canvas id="cv" width="1920" height="1080"></canvas>
+      </div>
+      <div id="lock" class="clip full" data-start="0" data-duration="10.5" data-track-index="1">
+        <div id="wm" data-layout-allow-overflow>Kite</div>
+        <div id="spec"></div>
+        <div id="tag">Everything worth watching.</div>
+      </div>
+      <div id="grain" class="clip full" data-start="0" data-duration="10.5" data-track-index="2"></div>
+      <div id="vig" class="clip full" data-start="0" data-duration="10.5" data-track-index="3"></div>
+    </div>
+
+    <script>
+      /* ============================================================
+         Kite ribbon intro. One canvas, one render(t); every value is a pure
+         function of t (seeded PRNG, closed-form camera).
+         0.30-2.30  K builds from three folded ribbon strokes (stem, arm, leg)
+         2.30-3.00  sheen crosses the mark, camera settles
+         3.00-4.50  camera dives into the stem
+         3.65-6.40  stem splits into thin vertical light ribbons: violet ->
+                    spectrum, streaks, shimmer, parallax travel
+         6.40-7.00  ribbons resolve into a clean colour bar
+         7.00-8.05  camera pulls back, bar is the K again, cools to violet
+         7.70-8.30  wordmark + tagline; lockup holds to 10.5
+         ============================================================ */
+      const W = 1920, H = 1080, DUR = 10.5;
+      const cv = document.getElementById("cv");
+      const ctx = cv.getContext("2d");
+      const wm = document.getElementById("wm");
+      const spec = document.getElementById("spec");
+      const tag = document.getElementById("tag");
+
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const seg = (t, a, b) => clamp((t - a) / (b - a));
+      const lerp = (a, b, u) => a + (b - a) * u;
+      const eOut3 = (u) => 1 - Math.pow(1 - u, 3);
+      const eExpoOut = (u) => (u >= 1 ? 1 : 1 - Math.pow(2, -10 * u));
+      const eIO2 = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+      const eIO3 = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+      const wrapR = (u, lo, hi) => { const d = hi - lo; return lo + (((u - lo) % d) + d) % d; };
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* ---------------- mark geometry (mark space, K bbox x -200..240, y -280..280) ---------------- */
+      const MK = { cx: 20, cy: 0 };
+      const SX0 = -200, SX1 = -80, SY0 = -280, SY1 = 280; /* stem rect */
+      const STROKES = [
+        { n: "stem", S0: [-200, 280], S1: [-80, 280], E0: [-200, -280], E1: [-80, -280], a: 0.35, b: 1.25,
+          tone: ["#8466ff", "#6244f2", "#3b25ab", "#27187a"] },
+        { n: "leg", S0: [-52, 0], S1: [62, 0], E0: [96, 280], E1: [210, 280], a: 1.55, b: 2.3,
+          tone: ["#6a4df0", "#5236d8", "#2f1d8d", "#1f1366"] },
+        { n: "arm", S0: [-80, 40], S1: [40, 40], E0: [120, -280], E1: [240, -280], a: 1.05, b: 1.9,
+          tone: ["#9a84ff", "#7a5ffb", "#4a33c9", "#33219c"] },
+      ];
+      const FOLD = 0.58;
+
+      function proj(pt, th) {
+        const dx = pt[0] - MK.cx;
+        const Z = dx * Math.sin(th);
+        const q = 1400 / (1400 + Z);
+        return [MK.cx + dx * Math.cos(th) * q, pt[1] * q];
+      }
+      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const mix2 = (a, b, p) => [lerp(a[0], b[0], p), lerp(a[1], b[1], p)];
+
+      function strokePoly(st, p, th) {
+        const e0 = mix2(st.S0, st.E0, p), e1 = mix2(st.S1, st.E1, p);
+        return [proj(st.S0, th), proj(e0, th), proj(e1, th), proj(st.S1, th)];
+      }
+      function pathPoly(P) {
+        ctx.beginPath();
+        ctx.moveTo(P[0][0], P[0][1]);
+        for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+        ctx.closePath();
+      }
+      function drawStroke(st, p, th, alpha) {
+        if (p <= 0.001 || alpha <= 0.001) return;
+        const P = strokePoly(st, p, th);
+        const f0 = proj(st.S0, th), f1 = proj(st.S1, th), g0 = proj(st.E0, th), g1 = proj(st.E1, th);
+        const A = mid(f0, g0), B = mid(f1, g1);
+        const gx = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+        gx.addColorStop(0, st.tone[0]);
+        gx.addColorStop(FOLD, st.tone[1]);
+        gx.addColorStop(Math.min(FOLD + 0.002, 1), st.tone[2]);
+        gx.addColorStop(1, st.tone[3]);
+        ctx.globalAlpha = alpha;
+        pathPoly(P);
+        ctx.fillStyle = gx;
+        ctx.fill();
+        /* along-axis shade: darker where the ribbon starts, clear toward the free end */
+        const C = mid(f0, f1), D = mid(g0, g1);
+        const gy = ctx.createLinearGradient(C[0], C[1], D[0], D[1]);
+        gy.addColorStop(0, "rgba(0,0,0,0.38)");
+        gy.addColorStop(0.55, "rgba(0,0,0,0)");
+        gy.addColorStop(1, "rgba(255,255,255,0.07)");
+        pathPoly(P);
+        ctx.fillStyle = gy;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      function unionPath() {
+        ctx.beginPath();
+        for (const st of STROKES) {
+          const P = strokePoly(st, 1, 0);
+          ctx.moveTo(P[0][0], P[0][1]);
+          for (let i = 1; i < 4; i++) ctx.lineTo(P[i][0], P[i][1]);
+          ctx.closePath();
+        }
+      }
+      function drawSheen(sx, a) {
+        if (a <= 0.001) return;
+        ctx.save();
+        unionPath();
+        ctx.clip();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createLinearGradient(sx - 90, 30, sx + 90, -30);
+        g.addColorStop(0, "rgba(230,220,255,0)");
+        g.addColorStop(0.5, "rgba(230,220,255," + a.toFixed(3) + ")");
+        g.addColorStop(1, "rgba(230,220,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(sx - 120, -300, 240, 600);
+        ctx.restore();
+      }
+
+      /* ---------------- ribbons ---------------- */
+      const NM = 64, NX = 24;
+      const HUE0 = 262, HUER = -300;
+      const rb = [];
+      {
+        const r = mulberry32(2026);
+        for (let i = 0; i < NM + NX; i++) {
+          const ex = i >= NM;
+          const k = ex ? i - NM : i;
+          const slot = (k + 0.5) / NM;
+          const wr = r();
+          const wf = wr < 0.5 ? 0.002 + r() * 0.004 : wr < 0.85 ? 0.006 + r() * 0.006 : 0.012 + r() * 0.008;
+          rb.push({
+            ex,
+            i: k,
+            slot,
+            u0: ex ? -0.08 + r() * 1.16 : clamp(slot + (r() - 0.5) * 1.4 / NM, 0, 1),
+            wf: ex ? wf * 0.7 : wf,
+            d: 0.35 + r() * 1.15,
+            ph: r() * 6.283,
+            om: 2 + r() * 4,
+            b: ex ? 0.45 + r() * 0.35 : 0.6 + r() * 0.4,
+            fT: 0.05 + r() * 0.25,
+            fB: 0.05 + r() * 0.25,
+            jit: (r() - 0.5) * 22,
+            hueSpec: ex ? HUE0 + HUER * r() : HUE0 + HUER * (k / (NM - 1)),
+          });
+        }
+      }
+      const STK = [];
+      {
+        const r = mulberry32(4242);
+        for (let i = 0; i < 28; i++) {
+          STK.push({
+            x: r() * W, w: 2 + r() * 3.5, len: 220 + r() * 520,
+            sp: (1200 + r() * 2800) * (r() < 0.5 ? -1 : 1), y0: r() * 1700, hue: HUE0 + HUER * r(),
+          });
+        }
+      }
+
+      const settle = (t) => eIO2(seg(t, 7.55, 8.05));
+
+      function drawRibbons(t, cam) {
+        const st = settle(t);
+        const ribA = seg(t, 3.65, 4.35) * (1 - st);
+        if (ribA <= 0.001) return;
+        const x0 = 960 + (SX0 - cam.cx) * cam.s, x1 = 960 + (SX1 - cam.cx) * cam.s;
+        const y0 = 540 + (SY0 - cam.cy) * cam.s, y1 = 540 + (SY1 - cam.cy) * cam.s;
+        const Y0 = Math.max(0, y0), Y1 = Math.min(H, y1), sw = x1 - x0;
+        const trav = eIO2(seg(t, 4.4, 6.4));
+        const rr = eIO3(seg(t, 6.4, 7.0));
+        const hmix = eIO2(seg(t, 4.35, 5.6));
+        const shimA = seg(t, 4.0, 4.8) * (1 - rr);
+        const fadeS = seg(t, 3.9, 4.6) * (1 - rr);
+        const kz = 1 + 0.3 * trav;
+        const exA = seg(t, 4.4, 5.0) * (1 - rr);
+
+        const items = [];
+        for (const r of rb) {
+          let u = wrapR(r.u0 + (r.d - 0.9) * 0.9 * trav, -0.12, 1.12);
+          u = 0.5 + (u - 0.5) * kz;
+          let w = r.wf * kz;
+          let a = ribA;
+          if (r.ex) a *= exA;
+          else { u = lerp(u, r.slot, rr); w = lerp(w, 1.03 / NM, rr); }
+          if (a <= 0.002) continue;
+          const v = 0.5 + 0.5 * Math.sin(r.om * (t - 4) + r.ph);
+          const br = lerp(1, 0.5 + 0.5 * v, shimA) * r.b;
+          const peak = Math.pow(v, 4) * shimA;
+          const h = lerp(258 + r.jit, r.hueSpec, hmix);
+          const sat = lerp(78, 94, hmix);
+          const l = lerp(58, 55, hmix);
+          const xc = x0 + u * sw, ww = Math.max(w * sw, 1.5);
+          const mk = (L, S, al) => {
+            const col = (q) => "hsla(" + h.toFixed(1) + "," + S.toFixed(1) + "%," + L.toFixed(1) + "%," + q + ")";
+            const g = ctx.createLinearGradient(0, Y0, 0, Y1);
+            const a0 = 1 - fadeS;
+            g.addColorStop(0, col(a0 * al));
+            g.addColorStop(Math.min(r.fT, 0.49), col(al));
+            g.addColorStop(Math.max(1 - r.fB, 0.51), col(al));
+            g.addColorStop(1, col(a0 * al));
+            return g;
+          };
+          items.push({ xc, ww, a, br, peak, mk, l, sat, rr });
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0, Y0, sw, Y1 - Y0);
+        ctx.clip();
+        /* pass 1: soft glow around each strand (additive, narrow, low) */
+        ctx.globalCompositeOperation = "lighter";
+        const glowK = 0.16 * (1 - rr);
+        if (glowK > 0.002) {
+          for (const it of items) {
+            ctx.fillStyle = it.mk(it.l, it.sat, 1);
+            ctx.globalAlpha = Math.min(1, it.a * it.br * glowK);
+            ctx.fillRect(it.xc - it.ww * 1.1 - 4, Y0, it.ww * 2.2 + 8, Y1 - Y0);
+          }
+        }
+        /* pass 2: opaque strands, painted over each other so overlaps never sum to white */
+        ctx.globalCompositeOperation = "source-over";
+        for (const it of items) {
+          ctx.fillStyle = it.mk(it.l, it.sat, 1);
+          ctx.globalAlpha = Math.min(1, it.a * (0.55 + 0.45 * it.br));
+          ctx.fillRect(it.xc - it.ww / 2, Y0, it.ww, Y1 - Y0);
+        }
+        /* pass 3: thin hot core on the strands that are peaking */
+        for (const it of items) {
+          if (it.peak < 0.05) continue;
+          ctx.fillStyle = it.mk(84, 70, 1);
+          ctx.globalAlpha = Math.min(1, it.a * it.peak * 0.85);
+          const cw = Math.max(1.5, it.ww * 0.16);
+          ctx.fillRect(it.xc - cw / 2, Y0, cw, Y1 - Y0);
+        }
+        ctx.restore();
+
+        /* fast light streaks across the whole frame while inside */
+        const env = seg(t, 4.6, 5.2) * (1 - seg(t, 6.2, 6.8));
+        if (env > 0.002) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          for (const k of STK) {
+            const y = (((k.y0 + k.sp * (t - 4.4)) % 1700) + 1700) % 1700 - 300;
+            const down = k.sp > 0;
+            const ya = down ? y - k.len : y;
+            const g = ctx.createLinearGradient(0, down ? y - k.len : y + k.len, 0, y);
+            g.addColorStop(0, "hsla(" + k.hue.toFixed(0) + ",90%,60%,0)");
+            g.addColorStop(0.85, "hsla(" + k.hue.toFixed(0) + ",90%,64%,0.9)");
+            g.addColorStop(1, "hsla(" + k.hue.toFixed(0) + ",60%,92%,1)");
+            ctx.globalAlpha = 0.6 * env;
+            ctx.fillStyle = g;
+            ctx.fillRect(k.x - k.w / 2, down ? ya : y, k.w, k.len);
+          }
+          ctx.restore();
+        }
+      }
+
+      /* spectrum strips clipped to a stroke polygon (arm and leg during the pull-back) */
+      function drawSpectrumStroke(st, alpha, t) {
+        if (alpha <= 0.002) return;
+        const P = strokePoly(st, 1, 0);
+        const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+        const bx = Math.min(...xs), bw = Math.max(...xs) - bx;
+        const by = Math.min(...ys), bh = Math.max(...ys) - by;
+        ctx.save();
+        pathPoly(P);
+        ctx.clip();
+        ctx.globalAlpha = alpha;
+        const sw = bw / NM;
+        for (let i = 0; i < NM; i++) {
+          const h = HUE0 + HUER * (i / (NM - 1));
+          ctx.fillStyle = "hsl(" + h.toFixed(1) + ",92%,54%)";
+          ctx.fillRect(bx + i * sw, by, sw + 0.8, bh);
+        }
+        ctx.restore();
+      }
+
+      /* ---------------- camera ---------------- */
+      const SD = 16.4, SF = 0.54;
+      const CAM_STEM = [-140, -20];
+      const CAM_FINAL = [20 + (960 - 718) / SF, 0];
+      function camera(t) {
+        let s, cx, cy;
+        if (t < 3.0) {
+          s = lerp(0.9, 1.0, eOut3(seg(t, 0.2, 3.0)));
+          cx = MK.cx; cy = MK.cy;
+        } else if (t < 7.0) {
+          const p = eIO3(seg(t, 3.0, 4.5));
+          s = Math.exp(lerp(0, Math.log(SD), p));
+          const g = (1 / s - 1) / (1 / SD - 1);
+          cx = lerp(MK.cx, CAM_STEM[0], g); cy = lerp(MK.cy, CAM_STEM[1], g);
+        } else {
+          const p = 1 - Math.pow(1 - seg(t, 7.0, 7.85), 4);
+          s = Math.exp(lerp(Math.log(SD), Math.log(SF), p));
+          const g = (1 / s - 1 / SD) / (1 / SF - 1 / SD);
+          cx = lerp(CAM_STEM[0], CAM_FINAL[0], g); cy = lerp(CAM_STEM[1], CAM_FINAL[1], g);
+        }
+        return { s, cx, cy };
+      }
+
+      /* ---------------- frame ---------------- */
+      function render(t) {
+        const cam = camera(t);
+        const st = settle(t);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#050507";
+        ctx.fillRect(0, 0, W, H);
+
+        /* soft violet bloom behind the mark */
+        const bloom = 0.13 * seg(t, 0.5, 2.2) * (1 - seg(t, 3.2, 4.0)) + 0.16 * st;
+        if (bloom > 0.002) {
+          const bx = st > 0 ? 718 : 960;
+          const g = ctx.createRadialGradient(bx, 540, 0, bx, 540, 760);
+          g.addColorStop(0, "rgba(106,75,255," + bloom.toFixed(3) + ")");
+          g.addColorStop(1, "rgba(106,75,255,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        /* world: the three strokes */
+        ctx.save();
+        ctx.setTransform(cam.s, 0, 0, cam.s, 960 - cam.cx * cam.s, 540 - cam.cy * cam.s);
+        const th = 0.7 * (1 - eExpoOut(seg(t, 0.1, 2.6)));
+        const kv = t < 5 ? 1 - seg(t, 3.6, 4.35) : st;
+        const ak = t < 5.5 ? 1 - seg(t, 4.2, 4.8) : st;
+        for (const s of STROKES) {
+          const p = eExpoOut(seg(t, s.a, s.b));
+          const al = s.n === "stem" ? kv : ak;
+          drawStroke(s, p, th, al);
+        }
+        if (t > 6.0) {
+          const sp = seg(t, 6.2, 6.8) * (1 - st);
+          drawSpectrumStroke(STROKES[1], sp, t);
+          drawSpectrumStroke(STROKES[2], sp, t);
+        }
+        const sheen1 = eIO2(seg(t, 2.3, 3.1));
+        drawSheen(lerp(-330, 380, sheen1), 0.5 * Math.sin(Math.PI * sheen1) * (1 - seg(t, 3.0, 3.3)));
+        const sheen2 = eIO2(seg(t, 8.6, 9.5));
+        drawSheen(lerp(-330, 380, sheen2), 0.34 * Math.sin(Math.PI * sheen2));
+        ctx.restore();
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        drawRibbons(t, cam);
+
+        /* flash when the ribbons lock into the colour bar */
+        const fl = seg(t, 6.95, 7.05) * (1 - seg(t, 7.05, 7.4));
+        if (fl > 0.002) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = "rgba(255,255,255," + (0.28 * fl).toFixed(3) + ")";
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalCompositeOperation = "source-over";
+        }
+
+        /* lockup text */
+        const wo = eOut3(seg(t, 7.7, 8.15));
+        wm.style.opacity = wo.toFixed(3);
+        wm.style.transform = "translateX(" + ((1 - eExpoOut(seg(t, 7.7, 8.3))) * 60).toFixed(2) + "px)";
+        const to = eOut3(seg(t, 7.85, 8.3));
+        tag.style.opacity = to.toFixed(3);
+        tag.style.transform = "translateX(" + ((1 - eExpoOut(seg(t, 7.85, 8.3))) * 40).toFixed(2) + "px)";
+        spec.style.opacity = to.toFixed(3);
+        spec.style.transform = "scaleX(" + eExpoOut(seg(t, 7.85, 8.3)).toFixed(4) + ")";
+      }
+
+      /* ---------- timeline ---------- */
+      const tl = gsap.timeline({ paused: true });
+      render(0);
+      tl.to({ v: 0 }, { v: 1, duration: DUR, ease: "none", onUpdate: () => render(tl.time()) }, 0);
+      tl.set({}, {}, DUR);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

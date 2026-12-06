@@ -1,0 +1,20 @@
+node_modules/
+voice/.venv/
+voice/cache/
+voice/__pycache__/
+reels/*/build/
+reels/*/project/
+reels/*/renders/
+takes/recordings/*/frames/
+takes/probe/
+sound/beds/*/submix/
+*.log.txt
+.hyperframes/
+
+# Sources only in git: renders, takes and deliverables stay on the machine that made them (the tools re-make them).
+exports/
+takes/recordings/
+looks/*/
+reels/*/timing.json
+# Pixabay Content License forbids passing its files on as they are: kept local, out of the public repo.
+sound/sfx/px-*

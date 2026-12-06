@@ -1,0 +1,241 @@
+{
+  "about": "The Look Bank: the owner's own AURA states, the only source of AURA footage in a reel. The agent picks from here by role and never designs a look. `source` is the owner's export (it carries his own song, so it is used muted and only as a stand-in); `aura` names the project to re-render on the reel's track (looks/render.mjs) — that render replaces the stand-in.",
+  "looks": [
+    {
+      "id": "actual-crazy",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/actual crazy",
+      "source": "projects/actual crazy/4k 60 max 4x.mp4",
+      "crop": "center",
+      "from": 0,
+      "length": 14.5,
+      "note": "Colour urchin bursts around a gold core on a starfield; the owner's 4K60 export.",
+      "stems": {
+        "bg": [
+          "Pad",
+          "Lead"
+        ],
+        "kicksnare": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "main gun": [
+          "808",
+          "Growl",
+          "FX"
+        ]
+      }
+    },
+    {
+      "id": "feedback-trail",
+      "roles": [
+        "knockout",
+        "broll",
+        "payoff"
+      ],
+      "aura": null,
+      "source": "projects/feedback trail white offset x/Untitled-Project.mp4",
+      "crop": "none",
+      "from": 18,
+      "length": 12,
+      "note": "White wireframe spheres dragging feedback trails; native 9:16, monochrome — the knockout fill. No .aura file in the folder: stand-in only, never re-rendered."
+    },
+    {
+      "id": "crazy-camera",
+      "roles": [
+        "broll"
+      ],
+      "aura": "projects/crazy camera manipulation and state dual",
+      "source": "projects/crazy camera manipulation and state dual/red-green.mp4",
+      "crop": "center",
+      "from": 0,
+      "length": 12,
+      "note": "Green urchin rings, the AURA name in 3D, a yellow particle state.",
+      "stems": {
+        "basslines": [
+          "808"
+        ],
+        "bg siren fill": [
+          "FX",
+          "Lead"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "intro": [
+          "Pad"
+        ],
+        "wub bg": [
+          "Growl"
+        ]
+      }
+    },
+    {
+      "id": "purple-box",
+      "roles": [
+        "broll"
+      ],
+      "aura": "projects/purple box deformed hell",
+      "source": "projects/purple box deformed hell/Untitled-Project.mp4",
+      "crop": "center",
+      "from": 0,
+      "length": 12,
+      "note": "Violet wireframe mandala that folds and opens.",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "gun": [
+          "808",
+          "Growl",
+          "Lead"
+        ]
+      }
+    },
+    {
+      "id": "pink-glowy-ribbon",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/pink glowy ribbon",
+      "stems": {
+        "bg": [
+          "Pad"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "melody": [
+          "Lead"
+        ]
+      },
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "red-wha-heloi",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/red wha heloi",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "full": [
+          "Kick",
+          "Snare",
+          "Hats",
+          "808",
+          "Growl",
+          "Lead",
+          "Pad",
+          "FX"
+        ],
+        "gun transient": [
+          "Growl"
+        ],
+        "gun main": [
+          "Growl"
+        ],
+        "sub": [
+          "808"
+        ]
+      },
+      "note": "6 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "pumpkin",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/Pumpkin",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "full": [
+          "Kick",
+          "Snare",
+          "Hats",
+          "808",
+          "Growl",
+          "Lead",
+          "Pad",
+          "FX"
+        ],
+        "mainbass": [
+          "808"
+        ]
+      },
+      "note": "2 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "idek",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/idek",
+      "source": "projects/idek/Untitled-Project.mp4",
+      "crop": "center",
+      "from": 0,
+      "length": 12,
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "gun": [
+          "Growl"
+        ]
+      },
+      "note": "6 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "bluefire",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/bluefire",
+      "stems": {
+        "bass": [
+          "808"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "piano": [
+          "Lead"
+        ]
+      },
+      "note": "8 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    }
+  ]
+}
