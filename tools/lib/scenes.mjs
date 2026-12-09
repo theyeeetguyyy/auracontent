@@ -561,7 +561,7 @@ export function payoff({ id, dur, plate, caption, plateFrom = 0, style, kicks, a
 // end — the name as a knockout over the same moving world (so the last frame flows into the first), the promise as a
 // kicker, the address decoded in mono.
 
-export function end({ id, dur, words, plate, url, plateFrom = 0, style, kicks, arriveKind }) {
+export function end({ id, dur, words, plate, url, plateFrom = 0, style, kicks, arriveKind, sharp = false }) {
   const name = words.findIndex((w) => /aura/i.test(w.text))
   const hero = words[name === -1 ? 0 : name]
   const rest = words.filter((w) => w !== hero)
@@ -571,13 +571,24 @@ export function end({ id, dur, words, plate, url, plateFrom = 0, style, kicks, a
   const sb = second ? block([clean(second.text)], style.body, 220, nb.bottom + 14, { masked: true }) : { bottom: nb.bottom }
   const pb = rest.length ? block([rest.map((w) => w.text).join(' ')], style.kicker, 66, sb.bottom + 34, { words: [rest.length], masked: true }) : { bottom: sb.bottom, size: 0, boxTop: sb.bottom }
   const urlTop = r(pb.bottom + 26)
-  const css = `${backdropCss(id)}
+  // sharp: the world full-frame as it is, the name solid over a shade (no blurred ground, no letters cut from black)
+  const css = sharp ? `
+#${id}-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.04) saturate(1.12) contrast(1.04); }
+#${id}-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.66) 0%, rgba(0,0,0,0.3) 38%, rgba(0,0,0,0) 56%); }
+#${id}-oname .hero { color: var(--ink); text-shadow: 0 6px 40px rgba(0,0,0,0.45); }
+#${id}-root .w { text-shadow: 0 2px 22px rgba(0,0,0,0.7); }
+#${id}-url { position: absolute; left: ${X}px; top: ${urlTop}px; font-size: 50px; letter-spacing: 0.01em; text-shadow: 0 2px 18px rgba(0,0,0,0.8); }` : `${backdropCss(id)}
 #${id}-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.45) saturate(1.25) contrast(1.08); }
 #${id}-mask { position: absolute; inset: 0; background: #000; mix-blend-mode: multiply; }
 #${id}-mask .hero { color: #fff; }
 #${id}-oname .hero { color: transparent; -webkit-text-stroke: 2.5px rgba(244, 242, 237, 0.85); }
 #${id}-url { position: absolute; left: ${X}px; top: ${urlTop}px; font-size: 50px; letter-spacing: 0.01em; }`
-  const html = `        ${backdropHtml(id, plate, dur, plateFrom)}
+  const html = sharp ? `        <video id="${id}-plate" class="clip" src="${plate}" data-start="0" data-duration="${r(dur)}" data-media-start="${r(plateFrom)}" muted playsinline data-hf-media-start-basis="local"></video>
+        <div id="${id}-shade"></div>
+        <div id="${id}-oname" class="line" style="top:${nb.boxTop}px">${sy(style.hero, `<span id="${id}-on" class="w hero" style="${px(nb.size)}">${heroText(name0, style)}</span>`)}</div>
+        ${second ? maskedLine(id, 's', [{ text: clean(second.text) }], 'body', sb.size, sb.boxTop) : ''}
+        ${rest.length ? maskedLine(id, 'p', rest, 'kicker', pb.size, pb.boxTop) : ''}
+        <div id="${id}-url" class="mono accent"></div>` : `        ${backdropHtml(id, plate, dur, plateFrom)}
         <div id="${id}-knock">
         <video id="${id}-plate" class="clip" src="${plate}" data-start="0" data-duration="${r(dur)}" data-media-start="${r(plateFrom)}" muted playsinline data-hf-media-start-basis="local"></video>
         <div id="${id}-mask"><div class="line" style="top:${nb.boxTop}px">${sy(style.hero, `<span id="${id}-n" class="w hero" style="${px(nb.size)}">${heroText(name0, style)}</span>`)}</div></div>
@@ -589,9 +600,9 @@ export function end({ id, dur, words, plate, url, plateFrom = 0, style, kicks, a
   const urlAt = rest.length ? r(at(rest.at(-1)) + 0.25) : r(at(hero) + 0.8)
   const js = [
     drift(id, dur),
-    `tl.from(['#${id}-n', '#${id}-on'], { scale: 1.3, opacity: 0, duration: 0.26, ease: 'expo.out', transformOrigin: '0% 55%' }, ${at(hero)})`,
+    `tl.from(${sharp ? `'#${id}-on'` : `['#${id}-n', '#${id}-on']`}, { scale: 1.3, opacity: 0, duration: 0.26, ease: 'expo.out', transformOrigin: '0% 55%' }, ${at(hero)})`,
     punch(id, at(hero)),
-    flareBg(id, at(hero)),
+    ...(sharp ? [] : [flareBg(id, at(hero))]),
     ...(style.hero.pump ? [pump(`#${id}-root .hero .ch`, kicks, { axis: style.hero.pump, from: style.hero.pumpFrom, to: style.hero.pumpTo, end: dur, wave: WAVE })] : []),
     ...(style.fx.tear ? [tear(`#${id}-fx`, at(hero), { seed: seedOf(id) })] : []),
     ...(second ? [enter(`#${id}-s0`, at(second), 'rise')] : []),
@@ -599,4 +610,74 @@ export function end({ id, dur, words, plate, url, plateFrom = 0, style, kicks, a
     scramble(`#${id}-url`, String(url), urlAt, { frames: 14, seed: seedOf(url) }),
   ]
   return { html: wrap(id, dur, css, html, js, { style, kicks, arriveKind }), hits: [{ t: at(hero), kind: 'hit' }, ...(second ? [{ t: at(second), kind: 'tick' }] : []), { t: urlAt, kind: 'tick' }] }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// layer — the layers format (sound off / sound on). The owner's world fills the whole frame, sharp: rendered with only
+// this beat's stems heard (looks/render.mjs --parts), so what moves is what plays. A giant label at the top (OFF, ON, a
+// world's name), the spoken line under it, and across the bottom of the safe band one signal row per stem of the bed —
+// its real loudness scrolling past a now-line (heard: solid; the next moment: faint; not heard in this beat: flat).
+
+const ROW = { top: 946, pitch: 35, h: 28, label: 28, x0: 262, w: 516, now: 0.76, hist: 2.0 }
+
+export function layer({ id, dur, words, plate, plateFrom = 0, label = '', rows = [], heard = true, style, kicks, arriveKind }) {
+  const text = clean(label)
+  // the type stays above the signal rows: the hero gives up size until the line under it clears them
+  let hb = null
+  let bb = null
+  for (let max = 380; max >= 120; max -= 10) {
+    hb = text ? block([style.hero.upper ? text.toUpperCase() : text], style.hero, max, TOP, { hit: true }) : null
+    const bodyTop = hb ? hb.bottom + 26 : TOP
+    bb = words.length ? block([words.map((w) => w.text).join(' ')], style.body, hb ? 92 : 150, bodyTop, { words: [words.length], masked: true }) : null
+    if ((bb?.bottom ?? hb?.bottom ?? 0) <= ROW.top - 30) break
+  }
+  const nowX = ROW.x0 + ROW.w * ROW.now
+  const pps = (ROW.w * ROW.now) / ROW.hist // pixels per second of signal
+  const css = `
+#${id}-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.04) saturate(1.12) contrast(1.04); }
+#${id}-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.18) 30%, rgba(0,0,0,0) 44%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.3) 88%, rgba(0,0,0,0) 100%); }
+#${id}-root .hero { color: var(--ink); text-shadow: 0 6px 40px rgba(0,0,0,0.45); }
+#${id}-root .w.body { text-shadow: 0 2px 22px rgba(0,0,0,0.7), 0 0 3px rgba(0,0,0,0.6); }
+#${id}-rows { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }
+#${id}-rows .lab { position: absolute; left: ${X}px; font-size: ${ROW.label}px; letter-spacing: 0.06em; color: var(--ink); text-shadow: 0 0 10px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,0.9); }
+#${id}-rows .lab.off { opacity: 0.34; }
+#${id}-rows svg { position: absolute; left: 0; top: 0; overflow: visible; }`
+  // the signal: one area per row, drawn over [start − hist, end + the faint future], slid left as the beat plays
+  const sigs = rows.map((row, i) => {
+    const y0 = ROW.top + i * ROW.pitch
+    const pts = row.points.map(([t, v]) => `${r(nowX + t * pps)},${r(y0 + ROW.h - v * ROW.h)}`)
+    const first = pts[0]?.split(',')[0] ?? nowX
+    const last = pts.at(-1)?.split(',')[0] ?? nowX
+    const area = pts.length ? `M${first},${y0 + ROW.h} L${pts.join(' L')} L${last},${y0 + ROW.h} Z` : ''
+    const line = pts.length ? `M${pts.join(' L')}` : ''
+    return { y0, area, line, on: row.on, name: row.name }
+  })
+  const defs = sigs.map((s, i) => `<clipPath id="${id}-pa${i}"><rect x="${ROW.x0}" y="${s.y0 - 4}" width="${r(nowX - ROW.x0)}" height="${ROW.h + 8}"/></clipPath><clipPath id="${id}-fu${i}"><rect x="${r(nowX)}" y="${s.y0 - 4}" width="${r(ROW.x0 + ROW.w - nowX)}" height="${ROW.h + 8}"/></clipPath>`).join('')
+  const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${DECOR}><defs>${defs}</defs>
+${sigs.map((s, i) => `          <line x1="${ROW.x0}" x2="${ROW.x0 + ROW.w}" y1="${s.y0 + ROW.h}" y2="${s.y0 + ROW.h}" stroke="rgba(244,242,237,0.16)" stroke-width="1.5"/>
+          <g clip-path="url(#${id}-pa${i})"><g class="slide"><path d="${s.area}" fill="var(--accent)" fill-opacity="0.32"/><path d="${s.line}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/></g></g>
+          <g clip-path="url(#${id}-fu${i})"><g class="slide"><path d="${s.line}" fill="none" stroke="rgba(244,242,237,0.3)" stroke-width="2" stroke-linejoin="round"/></g></g>`).join('\n')}
+          <line id="${id}-now" x1="${r(nowX)}" x2="${r(nowX)}" y1="${ROW.top - 10}" y2="${ROW.top + rows.length * ROW.pitch - 2}" stroke="var(--ink)" stroke-width="2" opacity="${heard ? 0.9 : 0.4}"/>
+        </svg>`
+  const labels = sigs.map((s, i) => `<div id="${id}-l${i}" class="lab mono${s.on ? '' : ' off'}" style="top:${r(s.y0 + (ROW.h - ROW.label * 1.2) / 2)}px">${esc(s.name.toUpperCase())}</div>`).join('')
+  const heroHtml = hb ? `<div class="line" style="top:${hb.boxTop}px">${sy(style.hero, `<span id="${id}-h" class="w hero" style="${px(hb.size)}">${heroText(style.hero.upper ? text.toUpperCase() : text, style)}</span>`)}</div>` : ''
+  const html = `        <video id="${id}-plate" class="clip" src="${plate}" data-start="0" data-duration="${r(dur)}" data-media-start="${r(plateFrom)}" muted playsinline data-hf-media-start-basis="local"></video>
+        <div id="${id}-shade"></div>
+        ${heroHtml}
+        ${bb ? maskedLine(id, 'b', words, 'body', bb.size, bb.boxTop) : ''}
+        <div id="${id}-rows">
+        ${svg}
+        ${labels}
+        </div>`
+  const js = [
+    drift(id, dur, 1.025),
+    `tl.fromTo('#${id}-rows .slide', { x: 0 }, { x: ${r(-dur * pps)}, duration: ${r(dur)}, ease: 'none' }, 0)`,
+    ...(hb ? [enter(`#${id}-h`, 0, style.fx.enter === 'stretch' ? 'stretch' : 'slam')] : []),
+    ...(hb && heard && style.hero.pump ? [pump(`#${id}-h .ch`, kicks, { axis: style.hero.pump, from: style.hero.pumpFrom, to: style.hero.pumpTo, end: dur, wave: WAVE })] : []),
+    ...words.map((w, k) => enter(`#${id}-b${k}`, at(w), 'rise')),
+    // the rows that come on in this beat light up on its first frame
+    ...sigs.map((s, i) => (s.on ? `tl.fromTo('#${id}-l${i}', { color: '#ffffff', opacity: 1 }, { color: 'rgba(244,242,237,1)', duration: 0.35, ease: 'power2.out' }, 0)` : '')).filter(Boolean),
+  ]
+  const hits = words.filter((w) => w.hit).map((w) => ({ t: at(w), kind: 'hit' }))
+  return { html: wrap(id, dur, css, html, js, { style, kicks, arriveKind, pulseAmount: heard ? 0.02 : 0 }), hits }
 }

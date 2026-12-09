@@ -25,6 +25,6 @@ try {
   const r = await fetch('http://localhost:5173/', { signal: AbortSignal.timeout(1500) })
   lines.push(`- AURA dev server: ${r.ok ? 'up' : `HTTP ${r.status}`}`)
 } catch {
-  lines.push('- AURA dev server: down (takes and look renders need it: npm run dev -- --port 5173 --strictPort in ../aurav2)')
+  lines.push('- AURA dev server: down (takes and look renders need it: npm run dev:reelkit in ../aurav2)')
 }
 console.log(lines.join('\n'))

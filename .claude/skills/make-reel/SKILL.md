@@ -12,7 +12,7 @@ last time", "a how-to"). Whatever is missing, decide it yourself and say what yo
 |---|---|
 | project | `tools/make.mjs` takes the newest saved project with stems; or pick one from `looks/bank.json` that fits the topic. Making a look from scratch (`--draft <direction>`) only when he says so — his own worlds come first |
 | outline | Write the lines from the format (below) |
-| format | `how-to-3-steps` (the only format today) |
+| format | `how-to-3-steps`, or `sound-off` (no UI: his worlds muted vs heard, switched on the beat — `templates/formats/sound-off.md`) |
 | voice | `unit-02` (the deeper robot) unless he names one |
 | style | `wide` unless he names one; when unsure, `node tools/compare.mjs <slug> wide brutal glitch` and show him `renders/compare.mp4` |
 | music | our bed (Tungsten). Only when he says to use the song in his project: `--own-song` (bed from its stems; the montage worlds are re-rendered on it) |
@@ -32,7 +32,7 @@ node tools/make.mjs <slug> --project "<folder>" [--outline "<his words>"] [--voi
 It puts the project in the Look Bank (stems mapped by name — read the printed mapping; a drum stem must get the drums),
 renders it on the bed, records `build-world` and `route-kick` on it, renders three other worlds for the montage,
 writes `reels/<slug>/reel.md` from the format with his outline in a comment, then validate → build → snapshots → a
-draft render. Needs the app's dev server (`npm run dev -- --port 5173 --strictPort` in `../aurav2`).
+draft render. Needs the app's dev server (`npm run dev:reelkit` in `../aurav2`).
 
 ## 2 · The lines (the part that is yours)
 

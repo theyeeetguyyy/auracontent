@@ -37,7 +37,7 @@ node tools/reel.mjs build how-to-01          # voice + timing + project
 node tools/reel.mjs snap how-to-01           # a still per beat (contact sheets)
 node tools/reel.mjs render how-to-01 --quality draft      # or standard
 node tools/reel.mjs deliver how-to-01        # −14 LUFS, poster, QA → exports/how-to-01/
-node takes/record.mjs route-kick             # (re)record a take — needs the app: npm run dev -- --port 5173 --strictPort in ../aurav2
+node takes/record.mjs route-kick             # (re)record a take — needs the app: npm run dev:reelkit in ../aurav2
 node looks/render.mjs actual-crazy           # one of your projects re-rendered on the reel's music, 9:16
 ```
 

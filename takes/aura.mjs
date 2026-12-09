@@ -183,6 +183,13 @@ export function submixes(bedDir, mapping, loops = 2) {
   fs.mkdirSync(dir, { recursive: true })
   for (const [owner, wanted] of Object.entries(mapping)) {
     const parts = real(wanted)
+    // an empty list is a stem that must stay silent (a layered render: only some of the track is heard)
+    if (Array.isArray(wanted) && !wanted.length) {
+      const file = path.join(dir, `silence.x${n}.wav`)
+      if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `anullsrc=r=${cues.sampleRate ?? 48000}:cl=stereo`, '-t', String(cues.duration * n), '-c:a', 'pcm_s24le', file])
+      out[owner] = file
+      continue
+    }
     if (!parts.length) continue
     // Looped (our beds are seamless loops), so a render can run past one pass of the track.
     const file = path.join(dir, `${parts.join('+')}.x${n}.wav`)

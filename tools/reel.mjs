@@ -13,6 +13,7 @@ import path from 'node:path'
 import { align, parseReel, tokens } from './lib/script.mjs'
 import * as scenes from './lib/scenes.mjs'
 import { FACES, fontFaceCss, fontFile } from './lib/type.mjs'
+import { audible, envelopes, keyOf, partsOf } from './lib/layers.mjs'
 
 const KIT = path.resolve(import.meta.dirname, '..')
 const WORKSPACE = path.resolve(KIT, '..')
@@ -76,9 +77,34 @@ function bed(name) {
   return { dir, cues: JSON.parse(fs.readFileSync(path.join(dir, 'cues.json'), 'utf8')) }
 }
 
+/** Some of a bed's stems summed, one pass long, cached in its submix folder (a beat of the layers format). */
+function stemMix(music, parts) {
+  const file = path.join(music.dir, 'submix', `layer-${keyOf(parts)}.wav`)
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    const inputs = parts.flatMap((p) => ['-i', path.join(music.dir, 'stems', `${p}.wav`)])
+    const filter = parts.length > 1 ? ['-filter_complex', `amix=inputs=${parts.length}:normalize=0:duration=longest`] : []
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, ...filter, '-c:a', 'pcm_s24le', file])
+  }
+  return file
+}
+
 /** The look a beat shows: the re-render on this reel's bed when it exists, else the owner's stand-in. */
-function look(id, bedName) {
-  const own = path.join(KIT, 'looks', id, `${bedName.replace(/\//g, '__')}.mp4`)
+function look(id, bedName, layerKey = null) {
+  const bedFile = bedName.replace(/\//g, '__')
+  if (layerKey) {
+    // a layered render ([layer: …]): this look with only those stems heard — never a stand-in (it would lie)
+    const file = path.join(KIT, 'looks', id, `${bedFile}@${layerKey}.mp4`)
+    if (!fs.existsSync(file)) throw new Error(`look "${id}" has no render with ${layerKey} heard — run: node looks/render.mjs ${id} --bed ${bedFile} --parts ${layerKey === 'none' ? 'none' : layerKey.split('+').join(',')}`)
+    return { file, standin: false }
+  }
+  let own = path.join(KIT, 'looks', id, `${bedFile}.mp4`)
+  // no plain render on this bed: the layered one with every stem heard is the same picture
+  if (!fs.existsSync(own)) {
+    const cues = bed(bedName).cues
+    const all = path.join(KIT, 'looks', id, `${bedFile}@${keyOf(audible(cues))}.mp4`)
+    if (fs.existsSync(all)) own = all
+  }
   const standin = path.join(KIT, 'looks', id, 'standin.mp4')
   const file = fs.existsSync(own) ? own : standin
   if (!fs.existsSync(file)) throw new Error(`look "${id}" has no clip — run: node tools/looks.mjs ${id}`)
@@ -159,7 +185,7 @@ function bedKicks(cues, total) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 function kindOf(b) {
-  for (const k of ['knockout', 'strike', 'step', 'montage', 'render', 'end']) if (k in b.directives) return k
+  for (const k of ['layer', 'knockout', 'strike', 'step', 'montage', 'render', 'end']) if (k in b.directives) return k
   return 'knockout'
 }
 
@@ -186,6 +212,7 @@ function plan(reel, spoken, music) {
       const drop = 'drop' in b.directives ? drops.find((t) => t >= cursor - 0.01) : undefined
       if (drop !== undefined) start = drop
       else if (kind === 'render') start = nextOnGrid(cursor, barLen)
+      else if (kind === 'layer') start = nextOnGrid(cursor, beatLen) // a switch lands on the beat, always
       else {
         const g = nextOnGrid(cursor, beatLen)
         if (g - cursor <= 0.14) start = g
@@ -208,6 +235,10 @@ function plan(reel, spoken, music) {
         takeSpec = { ...tk, rate: r(Math.min(1.75, Math.max(1, takeLen / slot))) }
         dur = cardEnd + slot
       } else dur = Math.max(cardEnd + 2.4, speechEnd + 0.6)
+    } else if (kind === 'layer') {
+      // as long as the music says ([bars: n] and/or [beats: n]), never shorter than the line said over it
+      const want = Number(b.directives.bars?.[0] ?? 0) * barLen + Number(b.directives.beats?.[0] ?? 0) * beatLen || barLen
+      dur = Math.max(want, Math.ceil((speechEnd + 0.15) / beatLen - 1e-6) * beatLen)
     } else if (kind === 'render') dur = Number(b.directives.bars?.[0] ?? 4) * barLen
     else if (kind === 'montage') {
       // one world per cut, each `beats` beats long (default 2), longer only if a line is said over it
@@ -261,7 +292,27 @@ function build() {
   const bedFile = A('music/bed.wav')
   fs.mkdirSync(path.dirname(bedFile), { recursive: true })
   const loops = Math.ceil((total + 1) / music.cues.duration)
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-stream_loop', String(loops - 1), '-i', path.join(music.dir, 'mix.wav'), '-t', String(r(total + 0.5)), '-c:a', 'pcm_s24le', bedFile])
+  const layered = beats.some((b) => b.kind === 'layer')
+  if (!layered) execFileSync('ffmpeg', ['-v', 'error', '-y', '-stream_loop', String(loops - 1), '-i', path.join(music.dir, 'mix.wav'), '-t', String(r(total + 0.5)), '-c:a', 'pcm_s24le', bedFile])
+  else {
+    // The layers format: each beat plays only the stems it hears, at the bed's own time (a muted beat is silence), so
+    // the track cuts in and out exactly where the picture switches between his world muted and heard.
+    const inputs = []
+    const chains = []
+    const segs = beats.map((b, i) => ({ b, end: i === beats.length - 1 ? r(total + 0.5) : r(b.start + b.dur) }))
+    for (const [i, { b, end }] of segs.entries()) {
+      const parts = b.kind === 'layer' ? partsOf(music.cues, b.directives.layer?.[0] ?? 'all') : audible(music.cues)
+      const loop = music.cues.loop !== false ? ['-stream_loop', '-1'] : []
+      const all = parts.length === audible(music.cues).length
+      if (!parts.length) inputs.push('-f', 'lavfi', '-i', `anullsrc=r=${music.cues.sampleRate ?? 48000}:cl=stereo`)
+      else if (all) inputs.push(...loop, '-i', path.join(music.dir, 'mix.wav'))
+      else inputs.push(...loop, '-i', stemMix(music, parts))
+      // 3 ms edges: a hard cut, without a click
+      chains.push(`[${i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=start=${b.start}:end=${end},asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=${r(end - b.start - 0.003)}:d=0.003[s${i}]`)
+    }
+    const filter = `${chains.join(';')};${segs.map((_, i) => `[s${i}]`).join('')}concat=n=${segs.length}:v=0:a=1[out]`
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', filter, '-map', '[out]', '-c:a', 'pcm_s24le', bedFile])
+  }
 
   const pick = sfxPicker()
   const cues = []
@@ -281,6 +332,8 @@ function build() {
   let stepN = 0
   const defaultLook = reel.meta.look ?? 'actual-crazy'
   let lastPlate = null
+  let lastLayerLook = null
+  const env = beats.some((b) => b.kind === 'layer') ? envelopes(music.dir, music.cues, fps) : null
   /** A look's clip in the project, started where the bed is at `t` when it was rendered on this bed. */
   const plateFor = (id, t) => {
     const l = look(id, musicName)
@@ -307,10 +360,39 @@ function build() {
       else if (!l.standin && (b.kind === 'knockout' || b.kind === 'end')) plateFrom = brightIn(l.file, b.start, b.dur, music.cues.duration, music.cues.bar)
     }
     let out
-    if (b.kind === 'knockout') out = scenes.knockout({ ...common, plate, plateFrom })
+    if (b.kind === 'layer') {
+      const parts = partsOf(music.cues, b.directives.layer?.[0] ?? 'all')
+      const id = b.directives.look?.[0] ?? lastLayerLook ?? defaultLook
+      lastLayerLook = id
+      lastPlate = id
+      const l = look(id, musicName, keyOf(parts))
+      const asset = `looks/${id}@${keyOf(parts)}.mp4`
+      copy(l.file, A(asset))
+      looksUsed.add(`${id} (${keyOf(parts)} heard)`)
+      // the bed's own time, so what moves is what plays; [from: s] moves a loop bed's world by whole 4-bar phrases
+      const loopBed = music.cues.loop !== false
+      let from = loopBed ? r(b.start % music.cues.duration) : b.start
+      const want = b.directives.from?.[0] ?? reel.meta.from
+      if (loopBed && want !== undefined) from = syncedNear(Number(want), b.start % music.cues.duration, b.dur, lumaProfile(l.file).length / 5, 4 * music.cues.bar)
+      // one signal row per stem of the bed: the past heard (or flat where it was muted), the next moment faint
+      const rows = audible(music.cues).map((stem) => {
+        const points = []
+        for (let t = -2.05; t <= b.dur + 0.7; t += 1 / 30) {
+          const abs = b.start + t
+          const at = beats.find((x) => abs >= x.start && abs < x.start + x.dur) ?? beats.at(-1)
+          const heardThen = abs >= 0 && (at.kind !== 'layer' || partsOf(music.cues, at.directives.layer?.[0] ?? 'all').includes(stem))
+          const k = Math.floor((loopBed ? abs % music.cues.duration : abs) * env.fps)
+          points.push([r(t), heardThen ? env.stems[stem][k] ?? 0 : 0])
+        }
+        return { name: stem, on: parts.includes(stem), points }
+      })
+      // only when the kick is heard, and one pulse per hit (a song's cue sheet can list a kick twice, ms apart)
+      const heardKicks = parts.includes('Kick') ? kicks.filter((k, i, all) => !all.slice(0, i).some((p) => k - p < 0.26)) : []
+      out = scenes.layer({ ...common, kicks: heardKicks, plate: `assets/${asset}`, plateFrom: from, label: b.directives.layer?.[1] ?? '', rows, heard: parts.length > 0 })
+    } else if (b.kind === 'knockout') out = scenes.knockout({ ...common, plate, plateFrom })
     else if (b.kind === 'strike') out = scenes.strike(common)
     else if (b.kind === 'render') out = scenes.payoff({ ...common, plate, plateFrom, caption: b.directives.caption?.[0] ?? 'Made in AURA' })
-    else if (b.kind === 'end') out = scenes.end({ ...common, plate, plateFrom, url: b.directives.end?.[0] ?? 'aura.winnn.me' })
+    else if (b.kind === 'end') out = scenes.end({ ...common, plate, plateFrom, url: b.directives.end?.[0] ?? 'aura.winnn.me', sharp: 'sharp' in b.directives })
     else if (b.kind === 'montage') {
       const ids = list(b.directives.montage?.[0])
       const labels = list(b.directives.montage?.[1])
@@ -336,19 +418,20 @@ function build() {
     fs.writeFileSync(path.join(PROJECT, 'compositions', `${b.id}.html`), out.html)
     hosts.push(`      <div id="${b.id}" data-composition-id="${b.id}" data-composition-src="compositions/${b.id}.html" data-start="${b.start}" data-duration="${b.dur}" data-track-index="${1 + (n % 2)}" data-track-kind="graphics" data-width="${scenes.W}" data-height="${scenes.H}" style="z-index: ${n + 1}"></div>`)
     for (const h of out.hits) cue(b.start + h.t + frame, h.kind)
-    if (n > 0 && b.kind !== 'render') cue(b.start, 'cut')
+    // a switch of the layers format has its own sound: the track itself cutting in or out
+    if (n > 0 && b.kind !== 'render' && b.kind !== 'layer') cue(b.start, 'cut')
     if (b.line) {
       copy(path.join(BUILD, 'voice', b.line.file), A(`voice/${b.id}.wav`))
       voices.push(`      <audio id="vo-${b.id}" src="assets/voice/${b.id}.wav" data-start="${b.start}" data-media-start="${b.lead}" data-duration="${r(b.line.duration - b.lead)}" data-track-index="${9 + (voices.length % 2)}" data-volume="1"></audio>`)
     }
   }
-  const payoff = beats.find((b) => b.kind === 'render')
-  if (payoff) {
+  const payoff = beats.find((b) => b.kind === 'render') ?? beats.find((b) => b.kind === 'layer' && 'drop' in b.directives)
+  if (payoff && payoff.kind === 'render') { // a song's drop brings its own riser
     const riser = pick('riser')
     if (riser) cues.push({ t: payoff.start, role: 'riser', sound: riser })
   }
   // the very first frame is a sound hook too: a low hit under the slam of the cover word
-  cue(0.03, 'boom')
+  if (beats[0].kind !== 'layer') cue(0.03, 'boom')
 
   // Bed automation: under the voice it ducks and darkens (low-passed, but the beat still reads); a sweep opens it into
   // the payoff, where the drop plays full; after the payoff it closes again under the sign-off and fades.
@@ -356,9 +439,26 @@ function build() {
   const cut = []
   const pt = (arr, t, v) => arr.push({ t: r(Math.max(0, t)), v: r(v) })
   const UNDER = 1700
-  pt(vol, 0, 0.6)
-  pt(cut, 0, UNDER)
+  if (beats[0].kind !== 'layer') {
+    pt(vol, 0, 0.6)
+    pt(cut, 0, UNDER)
+  }
   for (const b of beats) {
+    if (b.kind === 'layer') {
+      // the music is the subject: open, full, only dipped under the voice (the track itself already cuts in and out)
+      const e0 = b.start + b.dur - 0.01
+      pt(cut, b.start, 20000)
+      pt(cut, e0, 20000)
+      pt(vol, b.start, 1)
+      if (b.words.length) {
+        pt(vol, b.start + b.words[0].start - 0.06, 1)
+        pt(vol, b.start + b.words[0].start, 0.55)
+        pt(vol, b.start + b.words.at(-1).end, 0.55)
+        pt(vol, b.start + b.words.at(-1).end + 0.12, 1)
+      }
+      pt(vol, e0, 1)
+      continue
+    }
     if (b.kind === 'render') {
       pt(cut, b.start - 1.6, UNDER)
       pt(cut, b.start - 0.05, 5000)
@@ -488,7 +588,7 @@ function validate() {
     console.log(`✗ ${e.message}`)
     process.exit(1)
   }
-  const KNOWN = ['knockout', 'strike', 'step', 'take', 'render', 'bars', 'caption', 'end', 'plate', 'silent', 'montage', 'beats', 'style', 'drop', 'from']
+  const KNOWN = ['knockout', 'strike', 'step', 'take', 'render', 'bars', 'caption', 'end', 'plate', 'silent', 'montage', 'beats', 'style', 'drop', 'from', 'layer', 'look', 'sharp']
   for (const b of reel.beats) {
     const s = b.directives.style?.[0] ?? reel.meta.style
     if (s && !STYLES[s]) errors.push(`${b.id}: no style "${s}" in templates/styles.json (${Object.keys(STYLES).join(', ')})`)
@@ -500,7 +600,7 @@ function validate() {
   if (!fs.existsSync(path.join(KIT, 'sound', 'beds', music.replace(/\//g, '__'))) && !fs.existsSync(path.join(WORKSPACE, 'marketing', 'library', 'audio', 'music', music))) errors.push(`no bed "${music}"`)
   for (const b of reel.beats) {
     for (const d of Object.keys(b.directives)) if (!KNOWN.includes(d)) errors.push(`${b.id}: unknown directive [${d}]`)
-    for (const k of ['knockout', 'render', 'plate']) {
+    for (const k of ['knockout', 'render', 'plate', 'look']) {
       const id = b.directives[k]?.[0]
       if (id && !lookIds.has(id)) errors.push(`${b.id}: look "${id}" is not in looks/bank.json`)
     }

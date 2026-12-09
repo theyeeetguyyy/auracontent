@@ -6,7 +6,7 @@ description: Write, record or fix a take — a frame-exact recording of the real
 # take
 
 `node takes/record.mjs <id>` runs `takes/scripts/<id>.mjs` against the app on its dev server (`../aurav2`,
-`npm run dev -- --port 5173 --strictPort`) and writes `takes/recordings/<id>/take.mp4` + `take.json`.
+`npm run dev:reelkit`) and writes `takes/recordings/<id>/take.mp4` + `take.json`.
 
 How it records: one frame at a time. Each frame the real mouse moves one step along an eased path (hovers and menus
 react for real), the transport steps to that frame's time when the take plays (the viewport shows the exact frame AURA

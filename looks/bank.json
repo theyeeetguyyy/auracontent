@@ -236,6 +236,327 @@
         ]
       },
       "note": "8 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "a-headphones",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/a headphones",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "gun": [
+          "Growl"
+        ]
+      },
+      "note": "3 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "a-warp-stars",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/a warp stars",
+      "stems": {
+        "cymbals": [
+          "Hats"
+        ],
+        "kick_snare": [
+          "Kick",
+          "Snare"
+        ],
+        "main_bass": [
+          "808"
+        ]
+      },
+      "note": "2 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "city",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/city",
+      "stems": {
+        "cymbal": [
+          "Hats"
+        ],
+        "hats": [
+          "Hats"
+        ],
+        "kick": [
+          "Kick"
+        ],
+        "piano": [
+          "Lead"
+        ],
+        "snare": [
+          "Snare"
+        ]
+      },
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "k-n1",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/k n1",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "gun": [
+          "Growl"
+        ]
+      },
+      "note": "4 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "k-n2",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/k n2",
+      "stems": {
+        "cymbals": [
+          "Hats"
+        ],
+        "kick_snare": [
+          "Kick",
+          "Snare"
+        ],
+        "main_bass": [
+          "808"
+        ]
+      },
+      "note": "4 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "k-pumpkin-shiffled",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/k pumpkin shiffled",
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "full": [
+          "Kick",
+          "Snare",
+          "Hats",
+          "808",
+          "Growl",
+          "Lead",
+          "Pad",
+          "FX"
+        ],
+        "mainbass": [
+          "808"
+        ]
+      },
+      "note": "8 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "mcps1",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/mcps1",
+      "stems": {
+        "hats": [
+          "Hats"
+        ],
+        "kick and snare": [
+          "Kick",
+          "Snare"
+        ],
+        "main bass": [
+          "808"
+        ]
+      },
+      "note": "2 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "nextone",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/nextone",
+      "stems": {},
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "oragneboxes",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/oragneboxes",
+      "stems": {
+        "cymbal": [
+          "Hats"
+        ],
+        "hats": [
+          "Hats"
+        ],
+        "kick": [
+          "Kick"
+        ],
+        "piano": [
+          "Lead"
+        ],
+        "snare": [
+          "Snare"
+        ]
+      },
+      "note": "2 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "particle-mosnter",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/particle mosnter",
+      "stems": {
+        "bass": [
+          "808"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "piano": [
+          "Lead"
+        ]
+      },
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "skullgamemine",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/skullgamemine",
+      "stems": {
+        "bass": [
+          "808"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "piano": [
+          "Lead"
+        ]
+      },
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "k-bluefire-skull",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/k bluefire skull",
+      "stems": {
+        "bass": [
+          "808"
+        ],
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "piano": [
+          "Lead"
+        ]
+      },
+      "note": "8 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "tutorial-proj",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/tutorial proj",
+      "stems": {
+        "cymbal": [
+          "Hats"
+        ],
+        "hats": [
+          "Hats"
+        ],
+        "kick": [
+          "Kick"
+        ],
+        "piano": [
+          "Lead"
+        ],
+        "snare": [
+          "Snare"
+        ]
+      },
+      "note": "5 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
+    },
+    {
+      "id": "blue-web-kalideoscope",
+      "roles": [
+        "payoff",
+        "knockout",
+        "broll"
+      ],
+      "aura": "projects/blue web kalideoscope",
+      "source": "projects/blue web kalideoscope/r1.mp4",
+      "crop": "center",
+      "from": 0,
+      "length": 12,
+      "stems": {
+        "drums": [
+          "Kick",
+          "Snare",
+          "Hats"
+        ],
+        "gun": [
+          "Growl"
+        ]
+      },
+      "note": "1 objects; added by looks/add.mjs — stems mapped by name, check the mapping."
     }
   ]
 }

@@ -1460,5 +1460,9 @@
     "v": 0.8
    }
   ]
- }
+ },
+ "silent": [
+  "Lead"
+ ],
+ "silentNote": "Lead (the bell) was taken out of mix.wav at the owner's ask (backup mix.with-lead.wav): layered renders and signal rows leave it out."
 }

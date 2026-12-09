@@ -18,7 +18,7 @@ from `templates/formats/`, build, snapshots, a draft). Then write the lines, rev
 1. **Script** — `reels/<slug>/reel.md` (format and every directive: `.claude/skills/reel/SKILL.md`). A PostToolUse
    hook validates it on every edit; by hand: `node tools/reel.mjs validate <slug>`.
 2. **Takes** — each `[take: id]` needs `takes/scripts/<id>.mjs` and a recording: `node takes/record.mjs <id>`
-   (`.claude/skills/take/SKILL.md`). Needs the app's dev server: `npm run dev -- --port 5173 --strictPort` in
+   (`.claude/skills/take/SKILL.md`). Needs the app's dev server: `npm run dev:reelkit` in
    `../aurav2`. When the UI changed and a target is gone: `node takes/probe.mjs`, fix the script, record again.
 3. **Looks** — AURA footage comes only from `looks/bank.json` (the owner's own projects). Render one on the reel's
    bed: `node looks/render.mjs <id>`; until then the compiler shows his export muted, labelled a stand-in.
