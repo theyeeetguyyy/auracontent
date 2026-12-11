@@ -1,0 +1,91 @@
+// node tools/aura-ci.mjs <stems dir> <out dir> [--directions cosmic-gold,ember-chrome] [--until 22] [--size 720p]
+// AURA driven by an agent on a CI runner: the live app (aura.winnn.me) in headless Chrome with software WebGL, the
+// app's own MCP server (served by the site at /agents/aura-mcp.mjs), the stems imported, the whole video drafted in
+// each art direction AURA ships, measured (look, critique) and exported 9:16. For machines with no local AURA checkout:
+// the free tier, so 720p with the free mark. Writes <out>/<direction>.mp4, a screenshot and a log for each.
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { chromium } from 'playwright-core'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+
+const args = process.argv.slice(2)
+const opt = (n, f) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : f)
+const [stemsDir, outDir] = args
+if (!stemsDir || !outDir) throw new Error('usage: node tools/aura-ci.mjs <stems dir> <out dir>')
+const SITE = process.env.AURA_SITE ?? 'https://aura.winnn.me'
+const SERVER = process.env.AURA_MCP ?? path.resolve('aura-mcp.mjs')
+const CHROME = process.env.AURA_CHROME ?? '/usr/bin/google-chrome'
+const PORT = 28761
+const directions = opt('directions', 'cosmic-gold,ember-chrome').split(',')
+const until = Number(opt('until', 22))
+fs.mkdirSync(outDir, { recursive: true })
+const logFile = path.join(outDir, 'session.log')
+const log = (s) => (fs.appendFileSync(logFile, s + '\n'), console.log(s.length > 400 ? s.slice(0, 400) + ' …' : s))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const mcp = spawn(process.execPath, [SERVER, '--serve', '--port', String(PORT)], { stdio: ['ignore', 'ignore', 'pipe'] })
+let serverLog = ''
+mcp.stderr.on('data', (d) => (serverLog += d))
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: CHROME,
+  args: [
+    '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl',
+    '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars',
+    // a public page reaching the agent bridge on 127.0.0.1 (Chrome's local network access checks)
+    '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights',
+  ],
+})
+const context = await browser.newContext({ viewport: { width: 1600, height: 900 } })
+await context.addInitScript((p) => {
+  try {
+    localStorage.setItem('aura.tour.seen', '1')
+    localStorage.setItem('aura.preferences.v1', JSON.stringify({ startup: 'empty-project', projectsAtLaunch: false, agents: true, agentPort: p, defaultCamera: 'scene' }))
+  } catch {}
+}, PORT)
+const page = await context.newPage()
+page.on('pageerror', (e) => log(`pageerror: ${String(e).slice(0, 300)}`))
+page.on('console', (m) => m.type() === 'error' && log(`console: ${m.text().slice(0, 300)}`))
+let client
+try {
+  await page.goto(`${SITE}/?agent=${PORT}`, { waitUntil: 'load', timeout: 120000 })
+  await page.waitForSelector('canvas', { timeout: 120000 })
+  log(`gl: ${await page.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); const d = c?.getExtension('WEBGL_debug_renderer_info'); return c ? c.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : c.RENDERER) : 'no webgl2' })}`)
+  for (let i = 0; i < 300 && !/AURA Studio connected/.test(serverLog); i++) await sleep(200)
+  if (!/AURA Studio connected/.test(serverLog)) throw new Error(`the tab never connected:\n${serverLog}`)
+  client = new Client({ name: 'auracontent-ci', version: '1.0.0' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`)))
+  const call = async (tool, a = {}) => {
+    const t0 = Date.now()
+    const r = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 3600000 })
+    const text = r.content.map((c) => c.text ?? '').join('\n')
+    log(`== ${tool} ${JSON.stringify(a).slice(0, 200)} (${((Date.now() - t0) / 1000).toFixed(1)} s)${r.isError ? ' [ERROR]' : ''}\n${text}`)
+    if (r.isError) throw new Error(`${tool}: ${text.slice(0, 400)}`)
+    return text
+  }
+  const stems = fs.readdirSync(stemsDir).filter((f) => f.endsWith('.wav') && f !== 'mix.wav')
+  for (const f of stems) await call('import_audio', { path: path.resolve(stemsDir, f), name: f.replace(/\.wav$/, '') })
+  await call('build', { ops: [{ op: 'set', on: 'project', values: { name: 'study-140', aspect: '9:16' } }] })
+  await call('song')
+  await call('guide', { topic: 'process' }).catch(() => {})
+  for (const dir of directions) {
+    try {
+      await call('build', { ops: [{ op: 'draft', what: dir }] })
+      await call('look', { at: 'sections' }).catch(() => {})
+      await call('critique').catch(() => {})
+      await page.screenshot({ path: path.join(outDir, `${dir}.png`) })
+      await call('export_video', { path: path.resolve(outDir, `${dir}.mp4`), aspect: '9:16', size: opt('size', '720p'), fps: 30, quality: 'high', from: 0, until })
+    } catch (e) {
+      log(`! ${dir}: ${e.message}`)
+      await page.screenshot({ path: path.join(outDir, `${dir}-failed.png`) }).catch(() => {})
+    }
+  }
+} finally {
+  await page.screenshot({ path: path.join(outDir, 'last.png') }).catch(() => {})
+  fs.writeFileSync(path.join(outDir, 'server.log'), serverLog)
+  await client?.close().catch(() => {})
+  await browser.close().catch(() => {})
+  mcp.kill()
+}
