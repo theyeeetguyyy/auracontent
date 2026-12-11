@@ -1,0 +1,20 @@
+{
+ "about": "Study 140, the first reel cut from AURA renders made by an agent on a CI runner (tools/aura-ci.mjs). Every render plays the same track (sound/gen/study-140.py), so a cut keeps picture and sound in step: each shot is taken from its render at the reel's own time. Cuts on bar lines (140 bpm, bar 1.714 s); the drop at 6.857 s. Copy per docs/CONTENT-PLAN.md: lowercase, one specific, no full stops.",
+ "length": 20.571,
+ "shots": [
+  { "from": 0, "look": "noir-plate" },
+  { "from": 6.857, "look": "ember-chrome" },
+  { "from": 8.571, "look": "cosmic-gold" },
+  { "from": 10.286, "look": "ice-cathedral" },
+  { "from": 12.0, "look": "ember-chrome" },
+  { "from": 13.714, "look": "cosmic-gold" },
+  { "from": 15.429, "look": "noir-plate" },
+  { "from": 17.143, "look": "ember-chrome" },
+  { "from": 18.857, "look": "cosmic-gold" }
+ ],
+ "words": [
+  { "text": "the 808 before the drop", "from": 0.25, "until": 6.7 },
+  { "text": "the 808 after", "from": 6.857, "until": 8.5 },
+  { "text": "made in aura studio", "from": 18.9, "until": 20.571, "small": true }
+ ]
+}

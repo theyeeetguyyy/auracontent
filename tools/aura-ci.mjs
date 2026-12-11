@@ -45,8 +45,8 @@ await context.addInitScript((p) => {
     localStorage.setItem('aura.preferences.v1', JSON.stringify({ startup: 'empty-project', projectsAtLaunch: false, agents: true, agentPort: p, defaultCamera: 'scene' }))
   } catch {}
 }, PORT)
-// Chrome's software H.264 encoder (OpenH264, on a machine with no GPU) takes Baseline only; the app asks for High.
-// Ask for the same level in Baseline on this render machine; nothing else about the export changes.
+// Chrome's software H.264 encoder (OpenH264, on a machine with no GPU) may take Baseline only; the app asks for High.
+// Ask for the same level in Baseline on this render machine; the picture and the free mark are unchanged.
 await context.addInitScript(() => {
   const VE = globalThis.VideoEncoder
   if (!VE) return
@@ -55,6 +55,19 @@ await context.addInitScript(() => {
   VE.isConfigSupported = (c) => supported(fix(c))
   const configure = VE.prototype.configure
   VE.prototype.configure = function (c) { return configure.call(this, fix(c)) }
+  // Chrome on Linux has no AAC encoder, and the export always asks for one. The reel takes its sound from the track
+  // itself (tools/cut-ci.mjs), so here the export's audio encoder takes the samples and writes nothing.
+  globalThis.AudioEncoder = class {
+    constructor() { this.state = 'unconfigured'; this.encodeQueueSize = 0 }
+    static isConfigSupported(config) { return Promise.resolve({ supported: true, config }) }
+    configure() { this.state = 'configured' }
+    encode(data) { try { data.close() } catch {} }
+    flush() { return Promise.resolve() }
+    reset() { this.state = 'unconfigured' }
+    close() { this.state = 'closed' }
+    addEventListener() {}
+    removeEventListener() {}
+  }
 })
 const page = await context.newPage()
 page.on('pageerror', (e) => log(`pageerror: ${String(e).slice(0, 300)}`))

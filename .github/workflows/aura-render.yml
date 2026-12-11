@@ -4,7 +4,7 @@ name: aura-render
 on:
   push:
     branches: [claude/project-thread-tvsa8w]
-    paths: [tools/aura-ci.mjs, sound/gen/**, .github/workflows/aura-render.yml]
+    paths: [tools/aura-ci.mjs, tools/cut-ci.mjs, tools/finish.mjs, reels/study-140/**, sound/gen/**, .github/workflows/aura-render.yml]
 permissions:
   contents: read
 jobs:
@@ -24,11 +24,17 @@ jobs:
       - run: python3 sound/gen/study-140.py track
       - run: curl -fsSL https://aura.winnn.me/agents/aura-mcp.mjs -o aura-mcp.mjs
       - run: node tools/aura-ci.mjs track out --directions cosmic-gold,ember-chrome,ice-cathedral,noir-plate --until 22.3
+      - run: node tools/cut-ci.mjs reels/study-140 out track/mix.wav reel/study-140.mp4
+      - run: node tools/finish.mjs reel/study-140.mp4 --finish film --compare 9 && node tools/stills.mjs reel/study-140.film.mp4 --count 4 --out reel/stills
+      - run: |
+          for f in reel/study-140.mp4 reel/study-140.film.mp4; do ffmpeg -hide_banner -i "$f" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2; done
+          ffmpeg -v error -i reel/study-140.film.mp4 -vf "select='not(mod(n\,30))',scale=180:-1,tile=7x3" -frames:v 1 reel/contact.png
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: aura-renders
           path: |
             out/
+            reel/
             track/mix.wav
           retention-days: 5
