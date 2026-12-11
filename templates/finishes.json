@@ -1,0 +1,74 @@
+{
+ "about": "Film finishes for tools/finish.mjs: one look for everything AURA posts, so a world, a take and a still read as one family. PROPOSALS until the owner picks one by eye (node tools/finish.mjs <video> --compare): none is applied by any other tool. Values: deband (strength, 0 = off), lut (a .cube file in templates/luts, or null), shadows/highlights (colorbalance shifts, -1..1, r/g/b), lift (black level, 0..0.1), halation (opacity 0..1, sigma in px at 1080 wide, threshold 0..1), vignette (angle, 0 = off), grain (luma noise strength, 0 = off). Grain is light on purpose: Instagram and YouTube re-encode, and heavy grain turns to mush.",
+ "finishes": {
+  "film": {
+   "about": "Warm highlights, cool shadows, a red-orange glow round the brightest edges (halation), fine moving grain. The default proposal.",
+   "deband": 1,
+   "lut": null,
+   "lift": 0.012,
+   "shadows": {
+    "r": -0.01,
+    "g": 0,
+    "b": 0.02
+   },
+   "highlights": {
+    "r": 0.04,
+    "g": 0.012,
+    "b": -0.03
+   },
+   "halation": {
+    "opacity": 0.6,
+    "sigma": 14,
+    "threshold": 0.6
+   },
+   "vignette": 0.4,
+   "grain": 7
+  },
+  "clean": {
+   "about": "Only what removes the CG tells: banding in dark gradients gone, a trace of grain to hold the gradients through re-encoding. No colour change.",
+   "deband": 1,
+   "lut": null,
+   "lift": 0,
+   "shadows": {
+    "r": 0,
+    "g": 0,
+    "b": 0
+   },
+   "highlights": {
+    "r": 0,
+    "g": 0,
+    "b": 0
+   },
+   "halation": {
+    "opacity": 0,
+    "sigma": 0,
+    "threshold": 1
+   },
+   "vignette": 0,
+   "grain": 4
+  },
+  "night": {
+   "about": "For dark worlds: deeper vignette, stronger halation, cooler shadows.",
+   "deband": 1,
+   "lut": null,
+   "lift": 0.008,
+   "shadows": {
+    "r": -0.02,
+    "g": 0,
+    "b": 0.04
+   },
+   "highlights": {
+    "r": 0.05,
+    "g": 0.015,
+    "b": -0.03
+   },
+   "halation": {
+    "opacity": 0.75,
+    "sigma": 18,
+    "threshold": 0.55
+   },
+   "vignette": 0.55,
+   "grain": 9
+  }
+ }
+}

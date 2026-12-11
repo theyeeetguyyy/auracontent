@@ -39,7 +39,13 @@ node tools/reel.mjs render how-to-01 --quality draft      # or standard
 node tools/reel.mjs deliver how-to-01        # −14 LUFS, poster, QA → exports/how-to-01/
 node takes/record.mjs route-kick             # (re)record a take — needs the app: npm run dev:reelkit in ../aurav2
 node looks/render.mjs actual-crazy           # one of your projects re-rendered on the reel's music, 9:16
+node tools/finish.mjs <render.mp4> --compare # film finish (grade, halation, grain) + a before | after still
+node tools/stills.mjs <render.mp4>           # the strongest frames as 4:5 stills: carousels, X, thumbnails
+node tools/captions.mjs how-to-01            # the spoken lines as captions.srt / .vtt for the platform's captions
 ```
+
+The content plan these serve (brand, pillars, platforms, formats): `docs/CONTENT-PLAN.md`. The finishes in
+`templates/finishes.json` are proposals until you pick one by eye.
 
 Or open Claude Code in this folder and ask for a reel: `CLAUDE.md` and `.claude/skills` tell the agent the whole loop.
 

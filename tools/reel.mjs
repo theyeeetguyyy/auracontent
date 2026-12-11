@@ -617,6 +617,9 @@ function validate() {
     if ((b.text.match(/~/g) ?? []).length % 2) errors.push(`${b.id}: an unclosed ~strike~`)
     if ('strike' in b.directives && !/~[^~]+~/.test(b.text)) warnings.push(`${b.id}: [strike] with no ~word~ to strike`)
     if (kindOf(b) === 'step' && !b.directives.step?.[1]) warnings.push(`${b.id}: [step: n | title] has no title`)
+    // the words that make a line read as an ad or as generated (docs/CONTENT-PLAN.md, brand voice)
+    const hype = b.text.match(/\b(unleash\w*|elevate\w*|revolution\w*|game[- ]?changer|next[- ]level|insane(ly)?|mind[- ]?blowing|supercharge\w*)\b/i)
+    if (hype) warnings.push(`${b.id}: "${hype[0]}" reads as ad copy — say the thing it does`)
   }
   for (const w of warnings) console.log(`! ${w}`)
   for (const e of errors) console.log(`✗ ${e}`)

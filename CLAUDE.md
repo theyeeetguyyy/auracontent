@@ -57,6 +57,13 @@ from `templates/formats/`, build, snapshots, a draft). Then write the lines, rev
   times), `short-form-video` (hook → retention → loop), `caption-animation`; more in `skills-library/` (read on
   demand, `skills-library/SOURCES.md`). HyperFrames itself: the user-level `hyperframes*` skills.
 
+## Posts beyond the reel
+
+The plan they serve is `docs/CONTENT-PLAN.md` (proposed 2026-12-11, waiting on the owner's picks). After a render:
+`node tools/finish.mjs <render.mp4> --compare` (the film finish — a proposal until he picks one, so show him the
+compare still), `node tools/stills.mjs <render.mp4>` (carousel and thumbnail stills),
+`node tools/captions.mjs <slug>` (caption files for the platforms). Validate warns on ad-copy words.
+
 ## Where things are
 
 ```
@@ -67,6 +74,7 @@ looks/             bank.json (owner's) · add.mjs · render.mjs · words.json ·
 sound/             beds/<bed>/{mix.wav, stems/, cues.json} · sfx/ (manifest.json, licences)
 templates/         styles.json (type styles) · formats/<format>.md (reel skeletons) · kit/
 tools/             reel.mjs (validate|build|snap|render|deliver) · make.mjs · compare.mjs · lib/{script,scenes,type,fx}.mjs
+                   · finish.mjs (film finish, templates/finishes.json) · stills.mjs (4:5 stills) · captions.mjs (.srt/.vtt)
                    · hooks/ · deliver.mjs
 desk/              server.mjs + index.html — the Reel Desk
 brand/             brand.json (owner's)
