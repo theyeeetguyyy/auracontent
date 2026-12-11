@@ -90,7 +90,7 @@ try {
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${PORT}/mcp`)))
   const call = async (tool, a = {}) => {
     const t0 = Date.now()
-    const r = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 3600000 })
+    const r = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 7200000, resetTimeoutOnProgress: true, onprogress: (p) => console.log(`  ${tool} ${p.progress}${p.total ? `/${p.total}` : ''} ${((Date.now() - t0) / 1000).toFixed(0)} s`) })
     const text = r.content.map((c) => c.text ?? '').join('\n')
     log(`== ${tool} ${JSON.stringify(a).slice(0, 200)} (${((Date.now() - t0) / 1000).toFixed(1)} s)${r.isError ? ' [ERROR]' : ''}\n${text}`)
     if (r.isError) throw new Error(`${tool}: ${text.slice(0, 400)}`)
