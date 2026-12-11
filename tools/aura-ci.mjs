@@ -45,6 +45,17 @@ await context.addInitScript((p) => {
     localStorage.setItem('aura.preferences.v1', JSON.stringify({ startup: 'empty-project', projectsAtLaunch: false, agents: true, agentPort: p, defaultCamera: 'scene' }))
   } catch {}
 }, PORT)
+// Chrome's software H.264 encoder (OpenH264, on a machine with no GPU) takes Baseline only; the app asks for High.
+// Ask for the same level in Baseline on this render machine; nothing else about the export changes.
+await context.addInitScript(() => {
+  const VE = globalThis.VideoEncoder
+  if (!VE) return
+  const fix = (c) => (c && typeof c.codec === 'string' && /^avc1\.(64|4d)/i.test(c.codec) ? { ...c, codec: `avc1.4200${c.codec.slice(-2)}` } : c)
+  const supported = VE.isConfigSupported.bind(VE)
+  VE.isConfigSupported = (c) => supported(fix(c))
+  const configure = VE.prototype.configure
+  VE.prototype.configure = function (c) { return configure.call(this, fix(c)) }
+})
 const page = await context.newPage()
 page.on('pageerror', (e) => log(`pageerror: ${String(e).slice(0, 300)}`))
 page.on('console', (m) => m.type() === 'error' && log(`console: ${m.text().slice(0, 300)}`))
@@ -53,6 +64,13 @@ try {
   await page.goto(`${SITE}/?agent=${PORT}`, { waitUntil: 'load', timeout: 120000 })
   await page.waitForSelector('canvas', { timeout: 120000 })
   log(`gl: ${await page.evaluate(() => { const c = document.createElement('canvas').getContext('webgl2'); const d = c?.getExtension('WEBGL_debug_renderer_info'); return c ? c.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : c.RENDERER) : 'no webgl2' })}`)
+  log(`encoders: ${JSON.stringify(await page.evaluate(async () => {
+    const out = {}
+    for (const codec of ['avc1.640028', 'avc1.420028', 'avc1.42E01F', 'vp09.00.40.08', 'av01.0.08M.08']) {
+      try { out[codec] = (await VideoEncoder.isConfigSupported({ codec, width: 720, height: 1280, bitrate: 8e6, framerate: 30 })).supported } catch (e) { out[codec] = String(e) }
+    }
+    return out
+  }))}`)
   for (let i = 0; i < 300 && !/AURA Studio connected/.test(serverLog); i++) await sleep(200)
   if (!/AURA Studio connected/.test(serverLog)) throw new Error(`the tab never connected:\n${serverLog}`)
   client = new Client({ name: 'auracontent-ci', version: '1.0.0' })
