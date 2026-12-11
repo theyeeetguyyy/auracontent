@@ -617,9 +617,7 @@ function validate() {
     if ((b.text.match(/~/g) ?? []).length % 2) errors.push(`${b.id}: an unclosed ~strike~`)
     if ('strike' in b.directives && !/~[^~]+~/.test(b.text)) warnings.push(`${b.id}: [strike] with no ~word~ to strike`)
     if (kindOf(b) === 'step' && !b.directives.step?.[1]) warnings.push(`${b.id}: [step: n | title] has no title`)
-    // the words that make a line read as an ad or as generated (docs/CONTENT-PLAN.md, brand voice)
-    const hype = b.text.match(/\b(unleash\w*|elevate\w*|revolution\w*|game[- ]?changer|next[- ]level|insane(ly)?|mind[- ]?blowing|supercharge\w*)\b/i)
-    if (hype) warnings.push(`${b.id}: "${hype[0]}" reads as ad copy — say the thing it does`)
+    for (const w of aiTells(b.text)) warnings.push(`${b.id}: ${w}`)
   }
   for (const w of warnings) console.log(`! ${w}`)
   for (const e of errors) console.log(`✗ ${e}`)
@@ -652,4 +650,18 @@ else if (cmd === 'snap') {
 } else {
   console.log(`unknown command ${cmd}`)
   process.exit(1)
+}
+
+/** What makes a line read as an ad or as written by a model (docs/CONTENT-PLAN.md, "Copy that doesn't read as AI";
+ *  after Wikipedia's "Signs of AI writing"). Warnings, not errors: the owner's own words stand. */
+function aiTells(text) {
+  const t = text.replace(/[*~^|]/g, '')
+  const out = []
+  const hype = t.match(/\b(unleash\w*|elevate\w*|revolution\w*|game[- ]?changer|next[- ]level|insane(ly)?|mind[- ]?blowing|supercharge\w*|seamless\w*|stunning|breathtaking|effortless\w*|unlock\w*|transform\w*|pivotal|testament|magic(al)?)\b/i)
+  if (hype) out.push(`"${hype[0]}" reads as ad copy — say the thing it does`)
+  if (/—|–/.test(t)) out.push('a dash reads as generated — use a full stop or nothing')
+  if (/\bnot (just|only)\b|\b(isn't|is not|it's not)\b[^.]*,\s*it's\b|\bwithout\b[^.]*\.\s*without\b/i.test(t)) out.push('a "not X, but Y" / "without X. without Y." contrast reads as generated — say the one true thing')
+  if (/^\s*(how to|here'?s|meet|introducing|step (one|two|three))\b/i.test(t)) out.push('a narrator opener — start on the thing itself, or a specific (the stem, the bpm, what drives what)')
+  if (/\b(which one would you|comment below|follow for more|tag a friend|like and (follow|share))\b/i.test(t)) out.push('engagement bait — cut it; a question only if you would really ask it')
+  return out
 }
