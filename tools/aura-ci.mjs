@@ -1,4 +1,4 @@
-// node tools/aura-ci.mjs <stems dir> <out dir> [--directions cosmic-gold,ember-chrome] [--until 22] [--size 720p]
+// node tools/aura-ci.mjs <stems dir> <out dir> [--directions cosmic-gold,ember-chrome] [--until 22] [--size 720p] [--drop 6.857]
 // AURA driven by an agent on a CI runner: the live app (aura.winnn.me) in headless Chrome with software WebGL, the
 // app's own MCP server (served by the site at /agents/aura-mcp.mjs), the stems imported, the whole video drafted in
 // each art direction AURA ships, measured (look, critique) and exported 9:16. For machines with no local AURA checkout:
@@ -103,7 +103,8 @@ try {
   await call('guide', { topic: 'process' }).catch(() => {})
   for (const dir of directions) {
     try {
-      await call('build', { ops: [{ op: 'draft', what: dir }] })
+      const draft = await call('build', { ops: [{ op: 'draft', what: dir }] })
+      if (opt('drop')) await call('build', { ops: [onTheDrop(draft, Number(opt('drop')))] })
       await call('look', { at: 'sections' }).catch(() => {})
       await call('critique').catch(() => {})
       await page.screenshot({ path: path.join(outDir, `${dir}.png`) })
@@ -119,4 +120,26 @@ try {
   await client?.close().catch(() => {})
   await browser.close().catch(() => {})
   mcp.kill()
+}
+
+/** AURA guesses the downbeat from where the low end lands, and a half-time trap clap on beat 3 can win that guess, so
+ *  its sections start half a bar late (D-214's estimate). The track's maker knows where the drop is: move every
+ *  section the draft placed by the same amount, so the drop state arrives on the drop, with the draft's own transition. */
+function onTheDrop(draft, drop) {
+  const clockSec = (m, s) => Number(m) * 60 + Number(s)
+  const sections = [...draft.matchAll(/b\d+ (\d+):(\d+\.\d+)–(\d+):(\d+\.\d+) (\w+) → "([^"]+)"[^\n]*?(?:in by ([a-z-]+))?$/gm)]
+    .map((m) => ({ from: clockSec(m[1], m[2]), until: clockSec(m[3], m[4]), kind: m[5], state: m[6], transition: m[7] }))
+  const at = sections.find((x) => x.kind === 'drop') ?? sections[1]
+  if (!at) throw new Error(`no sections in the draft:\n${draft}`)
+  const shift = drop - at.from
+  return {
+    op: 'timeline',
+    replace: true,
+    place: sections.map((x, i) => ({
+      state: x.state,
+      from: i === 0 ? 0 : Math.max(0, x.from + shift),
+      until: i === sections.length - 1 ? x.until : x.until + shift,
+      ...(x.transition ? { transition: x.transition } : {}),
+    })),
+  }
 }
